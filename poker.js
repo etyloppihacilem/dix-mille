@@ -34,6 +34,7 @@ function defaultState() {
     mode: 'bet',      // 'bet' = mises, 'win' = choisir qui remporte le pot
     winners: [],
     acted: [],        // players who spoke since the last raise of the betting round
+    street: 0,        // 0 avant le flop, 1 flop, 2 turn, 3 river, 4 abattage
     input: '',
     history: [],
     redo: [],
@@ -149,7 +150,7 @@ function ensureIds() {
 function capture() {
   return JSON.stringify({
     players: state.players.map(({ id, stack, bought, rebuys, bet, folded, last }) => ({ id, stack, bought, rebuys, bet, folded, last })),
-    pot: state.pot, hand: state.hand, dealerId: state.dealerId, turnId: state.turnId, acted: state.acted,
+    pot: state.pot, hand: state.hand, dealerId: state.dealerId, turnId: state.turnId, acted: state.acted, street: state.street,
   });
 }
 
@@ -164,9 +165,11 @@ function restore(json) {
   state.dealerId = h.dealerId;
   state.turnId = h.turnId;
   state.acted = h.acted || [];
+  state.street = h.street || 0;
   ensureIds();
   state.selectedId = state.turnId;
-  state.mode = 'bet';
+  // Back at the showdown: straight to choosing the winner.
+  state.mode = state.street >= 4 && state.pot ? 'win' : 'bet';
   state.winners = [];
   state.input = '';
 }
@@ -268,10 +271,17 @@ function bet() {
 }
 
 // Two short beeps (and a buzz on phones) when a betting round is over.
-function evenBeep() {
-  tones([[1320, 0, 0.09], [1320, 0.15, 0.14]], 0.7);
-  try { if (soundOn && navigator.vibrate) navigator.vibrate([60, 60, 60]); } catch (e) { /* ignore */ }
+// Three beeps before the showdown.
+function evenBeep(showdown) {
+  tones(showdown
+    ? [[1320, 0, 0.09], [1320, 0.15, 0.09], [1760, 0.3, 0.2]]
+    : [[1320, 0, 0.09], [1320, 0.15, 0.14]], 0.7);
+  try { if (soundOn && navigator.vibrate) navigator.vibrate(showdown ? [60, 60, 60, 60, 200] : [60, 60, 60]); } catch (e) { /* ignore */ }
 }
+
+// Betting rounds of a hand: before the flop, then after each new card.
+const STREETS = ['Avant le flop', 'Flop', 'Turn', 'River'];
+const NEXT_CARD = ['Flop : retourne 3 cartes', 'Turn : retourne la 4ᵉ carte', 'River : retourne la 5ᵉ carte'];
 
 /* The betting round is over once every player still able to bet has spoken
    since the last raise and put in as much as the highest bet (players all
@@ -284,12 +294,21 @@ function closeRoundIfEven() {
   const toAct = live.filter((p) => p.stack > 0);
   if (!toAct.every((p) => state.acted.includes(p.id) && p.bet === top)) return;
   state.acted = [];
-  evenBeep();
-  toast(toAct.length > 1 ? `Mises égales : ${fmt(top)} chacun` : 'Mises égales : plus personne ne peut miser', 2400);
-  if (toAct.length) {
-    state.turnId = nextActive(state.dealerId);
-    state.selectedId = state.turnId;
+  // Nobody (or a single player) can bet any more: the remaining cards are
+  // turned without betting, straight to the showdown.
+  const showdown = state.street >= 3 || toAct.length < 2;
+  evenBeep(showdown);
+  if (showdown) {
+    toast(state.street < 3 ? 'Mises égales · on retourne tout : abattage !' : 'Mises égales · abattage : on montre !', 3000);
+    state.street = 4;
+    state.mode = 'win';
+    state.winners = [];
+    return;
   }
+  toast(`Mises égales · ${NEXT_CARD[state.street]}`, 3000);
+  state.street++;
+  state.turnId = nextActive(state.dealerId);
+  state.selectedId = state.turnId;
 }
 
 function fold() {
@@ -373,6 +392,7 @@ function newHand() {
   }
   state.hand++;
   state.acted = [];
+  state.street = 0;
   state.mode = 'bet';
   state.dealerId = nextWithChips(state.dealerId);
   state.turnId = nextActive(state.dealerId);
@@ -502,6 +522,7 @@ function newGame() {
   state.hand = 1;
   state.paid = {};
   state.acted = [];
+  state.street = 0;
   state.history = [];
   state.redo = [];
   state.log = [];
@@ -699,7 +720,7 @@ function renderEntry() {
   }
   $('#entryDot').style.background = p.color;
   const call = toCall(p);
-  const head = `Main ${state.hand} · ${p.name}`;
+  const head = `Main ${state.hand} · ${STREETS[state.street] || 'Abattage'} · ${p.name}`;
   if (p.folded) {
     $('#entryName').textContent = head;
     $('#entryCalc').textContent = `Couché · pot ${fmt(state.pot)}`;

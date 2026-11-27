@@ -69,7 +69,10 @@ règles, elle tient seulement les comptes.
 - **Bip quand les mises sont égales** : dès que chacun des joueurs encore en jeu a
   parlé depuis la dernière relance et que tous ont misé autant (ceux à tapis restent
   pour ce qu'ils ont mis), deux bips (et une vibration) signalent la fin du tour
-  d'enchères, et la parole revient au premier joueur après le donneur.
+  d'enchères avec la carte à retourner (flop, turn, river), et la parole revient au
+  premier joueur après le donneur. Après la river (ou quand plus personne ne peut
+  miser), trois bips annoncent l'**abattage** et le choix du gagnant du pot s'ouvre.
+  L'étape en cours s'affiche au-dessus du pavé.
 - **+ Recave** : le joueur sélectionné rachète une cave (ou le montant tapé).
 - `↶` / `↷` annulent et rétablissent chaque action.
 - **🏦 Comptes de la banque** : d'abord les **remboursements**, comme dans Tricount :
