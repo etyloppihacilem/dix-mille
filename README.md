@@ -141,6 +141,11 @@ nom de jeu dans le détail par jeu.
   des duels (victoires–défaites de chaque joueur face à chaque autre).
 - **Invités** (« + Invité » dans un jeu ou sur cette page, ou bouton « Invité » d'un
   joueur) : ils jouent normalement mais ne comptent pas dans les statistiques globales.
+- **Poker** : un tableau dédié (aussi avec le filtre ♣ Poker) donne pour chaque joueur
+  son bilan cumulé en jetons et en euros, ses parties, le nombre de fois où il a fini
+  meilleur bilan, son bilan moyen, sa meilleure et sa pire partie, ses recaves et son
+  plus gros pot ; les records ajoutent le plus gros gain en une partie et le plus
+  gros pot remporté. Au poker, la victoire d'une partie revient au meilleur bilan.
 - **Partage entre téléphones** : bouton « QR » d'un joueur, ou « QR de synchronisation globale » (tous les joueurs et tout l'historique),
   puis « 📷 Scanner un QR code » sur l'autre téléphone. Le joueur y arrive **avec toutes
   ses parties terminées** ; les parties déjà présentes sont reconnues et ignorées, donc

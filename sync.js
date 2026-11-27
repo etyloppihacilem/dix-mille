@@ -10,7 +10,7 @@
        k: ['yams', 'autre:Tarot', …],              kinds of games
        s: ['Alice & Chloé', …],                    scoppa team names
        g: [[gameId, kind, minutes since 1970, flags,
-            [[player, score, turns, team or -1, longest run of 0], …], [winner, …], target], …] }
+            [[player, score, turns, team or -1, longest run of 0], …], [winner, …], target, cents per chip], …] }
    (trailing entries left out when empty).
    flags: 1 = lowest score wins, 2 = single winner, 4 = points (other games).
    The turn-by-turn progression and the yams sheet stay on the phone that
@@ -56,7 +56,8 @@ function buildBundle(sharedIds, everything = false) {
     });
     const winners = game.winners.map((id) => pIdx.get(id)).filter((i) => i != null);
     const row = [game.gameId, idx(k, kIdx, gameKey(game), gameKey(game)), Math.round(game.endedAt / 60000), flags, entries, winners];
-    if (game.target) row.push(game.target);
+    if (game.target || game.chipValue) row.push(game.target || 0);
+    if (game.chipValue) row.push(game.chipValue);
     return row;
   });
   return { bundle: { v: 2, p, m: sharedIds.map((id) => pIdx.get(id)), k, s, g }, games: games.length };
@@ -152,7 +153,7 @@ function importBundle(bundle) {
   const history = loadHistory();
   const known = new Set(history.map((g) => g.gameId));
   let added = 0;
-  for (const [gameId, kind, minutes, flags, entries, winners, target] of bundle.g) {
+  for (const [gameId, kind, minutes, flags, entries, winners, target, chipValue] of bundle.g) {
     if (known.has(gameId)) continue;
     const key = bundle.k[kind] || '';
     const rec = {
@@ -170,6 +171,7 @@ function importBundle(bundle) {
     };
     if (key.startsWith('autre:')) rec.title = key.slice(6);
     if (target) rec.target = target;
+    if (chipValue) rec.chipValue = chipValue;
     if (flags & 1) rec.lowWins = true;
     if (flags & 2) rec.mode = 'winner';
     if (flags & 4) rec.mode = 'points';

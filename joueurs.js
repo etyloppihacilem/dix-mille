@@ -245,6 +245,9 @@ function renderStats() {
     box.append(byGame);
   }
 
+  const pk = pokerStats(list);
+  if (pk) box.append(pk);
+
   if (players.length > 1) {
     const duels = section('Duels');
     duels.append(statsTable({
@@ -522,6 +525,53 @@ function activity(list) {
   return items;
 }
 
+/* Poker: balances over the games of the period, in chips and in euros
+   (games played with a chip value), rebuys and biggest pots. */
+function pokerStats(list) {
+  const games = list.filter((g) => g.game === 'poker');
+  if (!games.length) return null;
+  const per = new Map();
+  for (const g of games) {
+    const best = Math.max(...g.players.map((p) => p.score));
+    for (const p of g.players) {
+      const w = who(p);
+      if (w.guest) continue;
+      if (!per.has(p.id)) per.set(p.id, { ...w, played: 0, wins: 0, chips: 0, cents: 0, withValue: 0, best: null, worst: null, rebuys: 0, bestPot: 0 });
+      const s = per.get(p.id);
+      s.played++;
+      if (p.score === best && best > 0) s.wins++;
+      s.chips += p.score;
+      if (g.chipValue) { s.cents += p.score * g.chipValue; s.withValue++; }
+      s.best = Math.max(s.best ?? p.score, p.score);
+      s.worst = Math.min(s.worst ?? p.score, p.score);
+      s.rebuys += p.rebuys || 0;
+      s.bestPot = Math.max(s.bestPot, p.bestPot || 0);
+    }
+  }
+  if (!per.size) return null;
+  const rows = [...per.values()].sort((a, b) => b.chips - a.chips);
+  const sgn = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v));
+  const eur = (c) => (c > 0 ? '+' : c < 0 ? '−' : '') + euros(Math.abs(c));
+  const anyValue = rows.some((s) => s.withValue);
+  const s = section(`♣ Poker · ${games.length} partie${games.length > 1 ? 's' : ''}`);
+  s.append(statsTable({
+    players: rows,
+    rows: [
+      ['Bilan (jetons)', ...rows.map((x) => sgn(x.chips))],
+      ...(anyValue ? [['Bilan en €', ...rows.map((x) => (x.withValue ? eur(x.cents) : '—'))]] : []),
+      ['Parties', ...rows.map((x) => x.played)],
+      ['Gagnant de la soirée', ...rows.map((x) => x.wins)],
+      ['Bilan moyen', ...rows.map((x) => sgn(Math.round(x.chips / x.played)))],
+      ['Meilleure partie', ...rows.map((x) => sgn(x.best))],
+      ['Pire partie', ...rows.map((x) => sgn(x.worst))],
+      ['Recaves', ...rows.map((x) => x.rebuys)],
+      ['Plus gros pot gagné', ...rows.map((x) => (x.bestPot ? fmt(x.bestPot) : '—'))],
+    ],
+  }));
+  s.append(el('p', 'stats-note', 'Bilan = jetons en fin de partie − jetons achetés, additionné sur les parties de la période. Le bilan en € ne compte que les parties jouées avec une valeur de jeton. Plus gros pot gagné = jetons pris aux autres en une main. Recaves et plus gros pot : parties terminées sur ce téléphone.'));
+  return s;
+}
+
 function records(list) {
   const out = [];
   const best = (game, pick, fmtValue) => {
@@ -548,6 +598,11 @@ function records(list) {
     return { value: p.score - lose, cmp: p.score - lose };
   }, (v) => `+${v} d’écart`);
   if (scoppa) out.push(['♠ Plus large victoire à la scoppa', scoppa]);
+  const pokerWin = best('poker', (g, p) => (p.score > 0 ? { value: [p.score, g.chipValue], cmp: p.score } : null),
+    ([v, c]) => `+${fmt(v)} jetons${c ? ` (${euros(v * c)})` : ''}`);
+  if (pokerWin) out.push(['♣ Plus gros gain en une partie de poker', pokerWin]);
+  const pokerPot = best('poker', (g, p) => (p.bestPot ? { value: p.bestPot, cmp: p.bestPot } : null), (v) => `${fmt(v)} jetons`);
+  if (pokerPot) out.push(['♣ Plus gros pot gagné au poker', pokerPot]);
   return out;
 }
 

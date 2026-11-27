@@ -107,12 +107,29 @@ function syncRecord() {
   if (!state.finished || !state.players.length) { unrecordGame(state.gameId); return; }
   const { pts } = progress();
   const best = Math.max(...state.players.map(net));
+  // Biggest pot won in one hand: chips taken from the others (own bet and
+  // uncalled chips given back not counted).
+  const bestPot = {};
+  let inHand = {}, gained = {};
+  for (const e of state.log) {
+    if (e.k === 'bet') inHand[e.pid] = (inHand[e.pid] || 0) + e.v;
+    if (e.k !== 'win') continue;
+    for (const [id, v] of Object.entries(e.gains)) gained[id] = (gained[id] || 0) + v;
+    if (!e.end) continue;
+    for (const [id, v] of Object.entries(gained)) {
+      const won = v - (inHand[id] || 0);
+      if (won > 0) bestPot[id] = Math.max(bestPot[id] || 0, won);
+    }
+    inHand = {}; gained = {};
+  }
   recordGame({
     gameId: state.gameId,
     game: 'poker',
     players: state.players.map((p) => ({
       id: p.id, name: p.name, color: p.color, score: net(p),
-      turns: pts[p.id].length, pts: pts[p.id],
+      turns: pts[p.id].length, pts: pts[p.id], bought: p.bought,
+      ...(p.rebuys ? { rebuys: p.rebuys } : {}),
+      ...(bestPot[p.id] ? { bestPot: bestPot[p.id] } : {}),
     })),
     winners: state.players.filter((p) => net(p) === best).map((p) => p.id),
     ...(state.chipValue ? { chipValue: state.chipValue } : {}),
