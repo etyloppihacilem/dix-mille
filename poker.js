@@ -33,6 +33,7 @@ function defaultState() {
     selectedId: players[1]?.id ?? players[0]?.id ?? null,
     mode: 'bet',      // 'bet' = mises, 'win' = choisir qui remporte le pot
     winners: [],
+    acted: [],        // players who spoke since the last raise of the betting round
     input: '',
     history: [],
     redo: [],
@@ -148,7 +149,7 @@ function ensureIds() {
 function capture() {
   return JSON.stringify({
     players: state.players.map(({ id, stack, bought, rebuys, bet, folded, last }) => ({ id, stack, bought, rebuys, bet, folded, last })),
-    pot: state.pot, hand: state.hand, dealerId: state.dealerId, turnId: state.turnId,
+    pot: state.pot, hand: state.hand, dealerId: state.dealerId, turnId: state.turnId, acted: state.acted,
   });
 }
 
@@ -162,6 +163,7 @@ function restore(json) {
   state.hand = h.hand;
   state.dealerId = h.dealerId;
   state.turnId = h.turnId;
+  state.acted = h.acted || [];
   ensureIds();
   state.selectedId = state.turnId;
   state.mode = 'bet';
@@ -240,6 +242,7 @@ function bet() {
   if (p.folded) { toast(`${p.name} est couché`); return; }
   const v = state.input === '' ? toCall(p) : inputValue();
   if (v > p.stack) { toast(`${p.name} n’a que ${plural(p.stack, 'jeton')}`); return; }
+  const raise = p.bet + v > maxBet();
   if (v === 0) {
     act({ k: 'check', pid: p.id })();
     p.last = 'parole';
@@ -254,10 +257,39 @@ function bet() {
     sfx.add();
     if (p.stack === 0) toast(`${p.name} fait tapis !`);
   }
+  // After act(), so that undoing restores who had spoken before.
+  if (raise) state.acted = [p.id];
+  else if (!state.acted.includes(p.id)) state.acted.push(p.id);
   state.input = '';
   state.turnId = nextActive(p.id);
   state.selectedId = state.turnId;
+  closeRoundIfEven();
   scrollToSelected = true;
+}
+
+// Two short beeps (and a buzz on phones) when a betting round is over.
+function evenBeep() {
+  tones([[1320, 0, 0.09], [1320, 0.15, 0.14]], 0.7);
+  try { if (soundOn && navigator.vibrate) navigator.vibrate([60, 60, 60]); } catch (e) { /* ignore */ }
+}
+
+/* The betting round is over once every player still able to bet has spoken
+   since the last raise and put in as much as the highest bet (players all
+   in with less stay in for what they could put). Beeps, and the next round
+   starts left of the dealer. */
+function closeRoundIfEven() {
+  const live = state.players.filter(inHand);
+  if (live.length < 2 || !state.pot) return;
+  const top = maxBet();
+  const toAct = live.filter((p) => p.stack > 0);
+  if (!toAct.every((p) => state.acted.includes(p.id) && p.bet === top)) return;
+  state.acted = [];
+  evenBeep();
+  toast(toAct.length > 1 ? `Mises égales : ${fmt(top)} chacun` : 'Mises égales : plus personne ne peut miser', 2400);
+  if (toAct.length) {
+    state.turnId = nextActive(state.dealerId);
+    state.selectedId = state.turnId;
+  }
 }
 
 function fold() {
@@ -278,6 +310,7 @@ function fold() {
   } else {
     state.turnId = nextActive(p.id);
     state.selectedId = state.turnId;
+    closeRoundIfEven();
   }
   scrollToSelected = true;
 }
@@ -339,6 +372,7 @@ function newHand() {
     if (p.last && !p.last.startsWith('gagne')) p.last = null;
   }
   state.hand++;
+  state.acted = [];
   state.mode = 'bet';
   state.dealerId = nextWithChips(state.dealerId);
   state.turnId = nextActive(state.dealerId);
@@ -467,6 +501,7 @@ function newGame() {
   state.pot = 0;
   state.hand = 1;
   state.paid = {};
+  state.acted = [];
   state.history = [];
   state.redo = [];
   state.log = [];

@@ -66,6 +66,10 @@ règles, elle tient seulement les comptes.
   partagé (les jetons impairs vont aux premiers après le donneur). Pour un pot
   annexe, taper le montant : le reste attend au pot un autre gagnant. Quand tout le
   monde s'est couché sauf un, le pot lui est proposé directement.
+- **Bip quand les mises sont égales** : dès que chacun des joueurs encore en jeu a
+  parlé depuis la dernière relance et que tous ont misé autant (ceux à tapis restent
+  pour ce qu'ils ont mis), deux bips (et une vibration) signalent la fin du tour
+  d'enchères, et la parole revient au premier joueur après le donneur.
 - **+ Recave** : le joueur sélectionné rachète une cave (ou le montant tapé).
 - `↶` / `↷` annulent et rétablissent chaque action.
 - **🏦 Comptes de la banque** : d'abord les **remboursements**, comme dans Tricount :
