@@ -1,7 +1,7 @@
 # Feuilles de score
 
 Feuilles de score pour jouer en famille, pensées pour le téléphone.
-La page d'accueil propose trois jeux :
+La page d'accueil propose les jeux suivants :
 
 ## Dix-mille (`dix-mille.html`)
 
@@ -48,6 +48,31 @@ La page d'accueil propose trois jeux :
 - Il faut arriver **exactement à 0** : une volée qui ferait passer sous 0 est
   annulée (« dépassé ») et la main passe au joueur suivant.
 
+## Poker (`poker.html`)
+
+Une banque de jetons, tous de même valeur : l'app ne connaît ni les cartes ni les
+règles, elle tient seulement les comptes.
+
+- Menu *Joueurs* : **cave** de départ (10 à 200 jetons) et, si on joue de l'argent,
+  **valeur d'un jeton** (0,05 € à 1 €). Changer la cave avant la première mise
+  redonne à chacun le nouveau montant.
+- Chaque joueur a son **tapis** (jetons devant lui) et, sous son nom, son **bilan**
+  (tapis − jetons achetés, en comptant sa mise en cours). Le `D` marque le donneur,
+  qui tourne à chaque main ; la parole commence à sa gauche.
+- Pavé numérique : on tape une mise, **Miser** la met au pot. Sans rien taper, le
+  bouton **suit** (complète jusqu'à la plus grosse mise de la main) ou **passe parole**.
+  **Tapis** met tous les jetons du joueur, **Couché** le sort de la main.
+- **🏆 Pot** : toucher le ou les gagnants, puis **Donner**. À plusieurs, le pot est
+  partagé (les jetons impairs vont aux premiers après le donneur). Pour un pot
+  annexe, taper le montant : le reste attend au pot un autre gagnant. Quand tout le
+  monde s'est couché sauf un, le pot lui est proposé directement.
+- **+ Recave** : le joueur sélectionné rachète une cave (ou le montant tapé).
+- `↶` / `↷` annulent et rétablissent chaque action.
+- **🏦 Comptes de la banque** : tapis, jetons achetés, recaves, bilan en jetons et en
+  euros, courbe des bilans main par main, et **qui paie qui** (le moins de
+  virements possible). **🏁 Terminer la partie** enregistre la partie dans
+  l'historique (score = bilan en jetons, gagnant = meilleur bilan).
+
 ## Autre jeu (`autre.html`)
 
 Pour garder dans les statistiques une partie jouée sans l'app (tarot, belote, Uno…) :
@@ -67,7 +92,7 @@ nom de jeu dans le détail par jeu.
 - À la scoppa, une équipe est composée de joueurs de la liste : son nom suit ses
   membres (« Alice & Bob ») et la victoire compte pour chacun.
 - Chaque partie terminée est enregistrée (dix-mille : bouton « 🏁 Fin » ; yams :
-  grille pleine ; scoppa : objectif atteint ; fléchettes : pile à 0). Une annulation
+  grille pleine ; scoppa : objectif atteint ; fléchettes : pile à 0 ; poker : « 🏁 Terminer la partie »). Une annulation
   qui défait la fin retire la partie.
 - Statistiques sur les dernières 24 h, les 7 derniers jours, par mois, par année
   (flèches ‹ › pour remonter dans le temps) ou depuis toujours :

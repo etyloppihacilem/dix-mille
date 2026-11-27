@@ -569,6 +569,9 @@ function sidesOf(g) {
   return out;
 }
 
+// Poker scores are balances in chips: shown with their sign.
+const scoreText = (g, v) => (g.game === 'poker' && v > 0 ? '+' : '') + fmt(v);
+
 // A game of the history, folded to one line; tapping it shows the scores.
 function gameRow(g) {
   const row = el('details', 'past-game');
@@ -580,13 +583,13 @@ function gameRow(g) {
   const head = el('div', 'past-game-body');
   head.append(el('div', 'past-game-title', `${info.name} · ${when(g.endedAt)}`));
   const winners = sides.filter((x) => x.won);
-  head.append(el('div', 'past-game-scores', `🏆 ${winners.map((x) => x.name).join(' et ')}${g.mode === 'winner' ? '' : ` · ${fmt(winners[0]?.score ?? 0)}`}`));
+  head.append(el('div', 'past-game-scores', `🏆 ${winners.map((x) => x.name).join(' et ')}${g.mode === 'winner' ? '' : ` · ${scoreText(g, winners[0]?.score ?? 0)}`}`));
   sum.append(icon, head, el('span', 'past-game-chevron', '›'));
   row.append(sum);
 
   const body = el('div', 'past-game-detail');
   // A game with a single winner (entered by hand) has no points to show.
-  body.append(el('div', 'past-game-scores', sides.map((x) => `${x.won ? '🏆 ' : ''}${x.name}${g.mode === 'winner' ? '' : ` ${fmt(x.score)}`}`).join(' · ')));
+  body.append(el('div', 'past-game-scores', sides.map((x) => `${x.won ? '🏆 ' : ''}${x.name}${g.mode === 'winner' ? '' : ` ${scoreText(g, x.score)}`}`).join(' · ')));
   const actions = el('div', 'btn-row');
   const stats = el('button', 'wide-btn', '📊 Statistiques');
   stats.type = 'button';
@@ -625,7 +628,7 @@ function openRecordStats(g) {
     const before = i ? x.pts[i - 1] : start;
     return darts ? before - v : v - before;
   });
-  const unit = g.game === 'scoppa' ? 'manche' : darts ? 'volée' : 'tour';
+  const unit = g.game === 'scoppa' ? 'manche' : g.game === 'poker' ? 'main' : darts ? 'volée' : 'tour';
   const n = (x) => x.turns || (x.pts ? x.pts.length : 0);
   const avg = (x) => (deltas(x).length ? fmt(Math.round(deltas(x).reduce((t, d) => t + d, 0) / deltas(x).length)) : dash);
   const best = (x) => (deltas(x).length ? fmt(Math.max(...deltas(x))) : dash);
@@ -648,6 +651,13 @@ function openRecordStats(g) {
       ['Moyenne par volée', ...sides.map(avg)],
       ['Meilleure volée', ...sides.map(best)],
       ['Volées sans points', ...sides.map((x) => (x.pts && x.pts.length ? zeros(x) : dash))],
+    );
+  } else if (g.game === 'poker') {
+    rows[0] = ['Bilan (jetons)', ...sides.map((x) => (x.score > 0 ? '+' : x.score < 0 ? '−' : '') + fmt(Math.abs(x.score)))];
+    rows.push(
+      ['Mains', ...sides.map((x) => n(x) || dash)],
+      ['Meilleure main', ...sides.map(best)],
+      ['Pire main', ...sides.map((x) => (deltas(x).length ? fmt(Math.min(...deltas(x))) : dash))],
     );
   } else if (g.game === 'scoppa') {
     rows.push(
@@ -677,7 +687,7 @@ function openRecordStats(g) {
     title: info.name,
     headline: `🏆 ${winners} · ${date}`,
     series: withPts.length ? sides.map((x) => ({ name: x.name, color: x.color, points: [[0, start], ...(x.pts || []).map((v, i) => [i + 1, v])] })) : [],
-    chart: { target: darts ? undefined : g.target, xName: unit, xTitle: unit.charAt(0).toUpperCase() + unit.slice(1), ...(darts ? { yName: 'Score restant' } : {}) },
+    chart: { target: darts ? undefined : g.target, xName: unit, xTitle: unit.charAt(0).toUpperCase() + unit.slice(1), ...(darts ? { yName: 'Score restant' } : g.game === 'poker' ? { yName: 'Bilan en jetons' } : {}) },
     chartNote: g.game === 'autre'
       ? 'Partie ajoutée à la main : pas de détail tour par tour.'
       : 'Le détail tour par tour n’est pas disponible pour cette partie (terminée avant cette mise à jour, ou reçue d’un autre téléphone).',

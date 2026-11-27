@@ -842,3 +842,31 @@ details[open] .past-game-chevron { transform: rotate(90deg); }
   background: var(--surface); box-shadow: var(--shadow); border-radius: 12px; padding: 10px 12px;
   font-weight: 600;
 }
+
+/* ---- Poker bank ---- */
+.poker-row .name { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; row-gap: 0; }
+.poker-row .name > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.poker-row .sub { flex-basis: 100%; font-size: .75rem; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.poker-row .sub.pos { color: var(--accent); }
+.poker-row .sub.neg { color: var(--danger); }
+.dealer {
+  display: inline-grid; place-items: center;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--text); color: var(--bg);
+  font-size: .65rem; font-weight: 800; flex: none;
+}
+.player.folded { opacity: .5; }
+.pot-mode .player.selected { border-color: var(--win); }
+.pot-mode .player .add-box { border-style: dashed; justify-content: center; font-size: 1.3rem; }
+.keypad button.word { font-size: 1rem; font-weight: 600; }
+.keypad button:disabled { opacity: .4; }
+.mode-btn:disabled { opacity: .45; }
+#potBtn { font-variant-numeric: tabular-nums; }
+.stats-list { margin: 6px 0 0; padding-left: 20px; font-variant-numeric: tabular-nums; }
+.stats-list li { margin: 4px 0; }
+.poker-row.turn .name::after { content: none; }
+.poker-row.turn .pname::after { content: " ●"; color: var(--pc); font-size: .7em; vertical-align: middle; }
+.pot-mode .player.selected .add-box { border-color: var(--win); }
+/* More settings than the other games: with the keyboard up, the panel
+   scrolls and leaves room for the name being typed. */
+.poker .edit-panel { max-height: 55%; overflow-y: auto; }

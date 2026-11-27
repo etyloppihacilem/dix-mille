@@ -245,7 +245,7 @@ function statsTable(table) {
 }
 
 /* opts: { title, headline, series, chart: { target, xName, xTitle },
-           chartNote, tables: [...], onNewGame } */
+           chartNote, tables: [...], lists: [{ title, items }], onNewGame } */
 function openStats(opts) {
   closeStats();
   const overlay = document.createElement('div');
@@ -301,6 +301,19 @@ function openStats(opts) {
   for (const table of opts.tables || []) {
     section(table.title);
     sheet.append(statsTable(table));
+  }
+
+  // Free lines under a title (poker: who pays whom).
+  for (const list of opts.lists || []) {
+    section(list.title);
+    const ul = document.createElement('ul');
+    ul.className = 'stats-list';
+    for (const item of list.items) {
+      const li = document.createElement('li');
+      li.textContent = item;
+      ul.append(li);
+    }
+    sheet.append(ul);
   }
 
   const actions = document.createElement('div');

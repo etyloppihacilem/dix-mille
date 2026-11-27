@@ -1,7 +1,7 @@
 {
   "name": "Feuilles de score",
   "short_name": "Scores",
-  "description": "Feuilles de score pour le dix-mille, le yams, la scoppa et les fléchettes",
+  "description": "Feuilles de score pour le dix-mille, le yams, la scoppa, les fléchettes et le poker",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

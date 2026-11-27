@@ -13,6 +13,7 @@ const GAMES = {
   yams: { name: 'Yams', icon: '⚅', color: '#1e63b5' },
   scoppa: { name: 'Scoppa', icon: '♠', color: '#b3261e' },
   flechettes: { name: 'Fléchettes', icon: '◎', color: '#6a1b9a' },
+  poker: { name: 'Poker', icon: '♣', color: '#00695c' },
 };
 
 // Games played outside the app and entered by hand are recorded as
@@ -161,7 +162,7 @@ function unrecordGame(gameId) {
 // Everything the app keeps on this phone.
 const BACKUP_KEYS = [
   ROSTER_KEY, HISTORY_KEY,
-  'dix-mille-state-v1', 'yams-state-v1', 'scoppa-state-v1', 'flechettes-state-v1',
+  'dix-mille-state-v1', 'yams-state-v1', 'scoppa-state-v1', 'flechettes-state-v1', 'poker-state-v1',
   'dix-mille-sound', 'dix-mille-wake', 'joueurs-period', 'joueurs-game', 'keypad-layout', 'autre-draft-v1',
 ];
 const BACKUP_APP = 'feuilles-de-score';
