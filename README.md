@@ -190,6 +190,13 @@ par `stats.js`, sans bibliothèque externe.
   sur iPhone, ajouter l'app à l'écran d'accueil via Partager).
 - Chaque partie est sauvegardée automatiquement dans le navigateur ; fonctionne hors ligne.
 
+## Tests
+
+`node tests/poker.test.js` joue des mains de poker dans Chromium en format téléphone
+(Playwright) et vérifie les pots : pas de pot annexe sans joueur à tapis (blindes,
+relance pas encore suivie, joueurs couchés, mise non suivie, recave, annuler), et le
+bon découpage quand un joueur est vraiment à tapis.
+
 ## Déploiement GitHub Pages
 
 Site 100 % statique, sans build. Dans *Settings → Pages*, choisir

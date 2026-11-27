@@ -155,7 +155,7 @@ function ensureIds() {
 
 function capture() {
   return JSON.stringify({
-    players: state.players.map(({ id, stack, bought, rebuys, bet, folded, last }) => ({ id, stack, bought, rebuys, bet, folded, last })),
+    players: state.players.map(({ id, stack, bought, rebuys, bet, folded, last, allin }) => ({ id, stack, bought, rebuys, bet, folded, last, allin: !!allin })),
     pot: state.pot, hand: state.hand, dealerId: state.dealerId, turnId: state.turnId, acted: state.acted, street: state.street, sbId: state.sbId, bbId: state.bbId, logLen: state.log.length, potIdx: state.potIdx,
   });
 }
@@ -266,6 +266,7 @@ function bet() {
   } else {
     const done = act({ k: 'bet', pid: p.id, v });
     p.stack -= v;
+    if (p.stack === 0) p.allin = true;
     p.bet += v;
     state.pot += v;
     p.last = p.stack === 0 ? 'tapis' : `mise ${fmt(p.bet)}`;
@@ -377,9 +378,15 @@ function buyIn() {
    pots. Chips of folded players stay in the pots they reached. A pot only
    one player can win is the part of a bet nobody called: it goes back to
    that player. */
+// All in during this hand (stack 0 when betting; older saves: stack 0).
+const isAllIn = (p) => !p.folded && p.bet > 0 && (p.allin || p.stack === 0);
+
 function computePots() {
   const live = state.players.filter((p) => !p.folded);
-  const levels = [...new Set(live.map((p) => p.bet).filter((b) => b > 0))].sort((a, b) => a - b);
+  // Only a player all in caps a pot. A player who simply has not called a
+  // bet yet does not: they will call or fold.
+  const top = Math.max(0, ...live.map((p) => p.bet));
+  const levels = [...new Set([...live.filter(isAllIn).map((p) => p.bet), top].filter((b) => b > 0))].sort((a, b) => a - b);
   const out = [];
   let prev = 0;
   for (const level of levels) {
@@ -410,7 +417,7 @@ const potLabel = (i) => (i === 0 ? 'Pot principal' : contested().length > 2 ? `P
 function sidePotNotice(before) {
   const pots = contested();
   if (pots.length <= before || pots.length < 2) return;
-  const capped = state.players.filter((p) => !p.folded && p.stack === 0 && p.bet > 0 && p.bet < maxBet());
+  const capped = state.players.filter((p) => isAllIn(p) && p.bet < maxBet());
   const who = capped.length ? capped.map((p) => `${p.name} (tapis ${fmt(p.bet)})`).join(', ') : 'Un joueur à tapis';
   setTimeout(() => toast(`Pot annexe : ${who} ne peut gagner que sa mise de chaque joueur`, 4200), 1200);
 }
@@ -471,6 +478,7 @@ const names = (ids) => ids.map((id) => byId(id)?.name).filter(Boolean).join(', '
 function newHand() {
   for (const p of state.players) {
     p.bet = 0;
+    p.allin = false;
     p.folded = false;
     if (p.last && !p.last.startsWith('gagne')) p.last = null;
   }
@@ -502,6 +510,7 @@ function startHand() {
       const p = byId(id);
       const a = Math.min(v, p.stack);
       p.stack -= a;
+      if (p.stack === 0) p.allin = true;
       p.bet += a;
       state.pot += a;
       p.last = label;
@@ -841,7 +850,7 @@ function renderSidePots() {
   const pots = state.players.length ? contested() : [];
   box.hidden = pots.length < 2;
   if (box.hidden) return;
-  const capped = state.players.filter((p) => !p.folded && (p.stack === 0 || state.mode === 'win') && p.bet > 0 && p.bet < maxBet());
+  const capped = state.players.filter((p) => isAllIn(p) && p.bet < maxBet());
   box.textContent = '';
   const line = document.createElement('div');
   line.className = 'side-pots-list';
