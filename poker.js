@@ -11,6 +11,8 @@ const BUYIN_CHOICES = [10, 20, 25, 50, 100, 200];
 // Value of one chip in cents (0 = chips only).
 const VALUE_CHOICES = [0, 1, 5, 10, 50, 100];
 const MAX_DIGITS = 5;
+// Small and big blinds posted at the start of each hand ([0, 0] = none).
+const BLIND_CHOICES = [[0, 0], [1, 2], [2, 4], [5, 10], [10, 20]];
 
 /* ---------- State ---------- */
 
@@ -35,6 +37,9 @@ function defaultState() {
     winners: [],
     acted: [],        // players who spoke since the last raise of the betting round
     street: 0,        // 0 avant le flop, 1 flop, 2 turn, 3 river, 4 abattage
+    blinds: [0, 0],   // petite et grosse blinde
+    sbId: null,       // who posted them this hand
+    bbId: null,
     input: '',
     history: [],
     redo: [],
@@ -150,7 +155,7 @@ function ensureIds() {
 function capture() {
   return JSON.stringify({
     players: state.players.map(({ id, stack, bought, rebuys, bet, folded, last }) => ({ id, stack, bought, rebuys, bet, folded, last })),
-    pot: state.pot, hand: state.hand, dealerId: state.dealerId, turnId: state.turnId, acted: state.acted, street: state.street,
+    pot: state.pot, hand: state.hand, dealerId: state.dealerId, turnId: state.turnId, acted: state.acted, street: state.street, sbId: state.sbId, bbId: state.bbId, logLen: state.log.length,
   });
 }
 
@@ -166,6 +171,8 @@ function restore(json) {
   state.turnId = h.turnId;
   state.acted = h.acted || [];
   state.street = h.street || 0;
+  state.sbId = h.sbId ?? null;
+  state.bbId = h.bbId ?? null;
   ensureIds();
   state.selectedId = state.turnId;
   // Back at the showdown: straight to choosing the winner.
@@ -186,7 +193,9 @@ function undo() {
   const h = state.history.pop();
   if (!h) { toast('Rien à annuler'); return; }
   sfx.undo();
-  state.redo.push({ s: capture(), entry: state.log.pop() });
+  const len = JSON.parse(h).logLen ?? state.log.length - 1;
+  state.redo.push({ s: capture(), entries: state.log.slice(len) });
+  state.log.length = len;
   restore(h);
   toast('Annulé');
 }
@@ -197,7 +206,8 @@ function redo() {
   sfx.redo();
   state.history.push(capture());
   restore(h.s);
-  if (h.entry) state.log.push(h.entry);
+  if (h.entries) state.log.push(...h.entries);
+  else if (h.entry) state.log.push(h.entry);
   toast('Rétabli');
 }
 
@@ -391,15 +401,50 @@ function newHand() {
     if (p.last && !p.last.startsWith('gagne')) p.last = null;
   }
   state.hand++;
-  state.acted = [];
-  state.street = 0;
   state.mode = 'bet';
   state.dealerId = nextWithChips(state.dealerId);
-  state.turnId = nextActive(state.dealerId);
-  state.selectedId = state.turnId;
+  startHand();
   const broke = state.players.filter((p) => p.stack === 0);
   if (broke.length) setTimeout(() => toast(`${broke.map((p) => p.name).join(', ')} : plus de jetons, recave ?`, 2600), 2500);
 }
+
+/* Start of a hand: the blinds are posted left of the dealer (heads-up, the
+   dealer posts the small one), skipping players without chips, and the
+   first to speak is the one after the big blind (heads-up: the dealer).
+   Without blinds, the player after the dealer starts. After the flop,
+   closeRoundIfEven() gives the word to the first player after the dealer. */
+function startHand() {
+  state.acted = [];
+  state.street = 0;
+  state.sbId = state.bbId = null;
+  const [sb, bb] = state.blinds || [0, 0];
+  const seated = state.players.filter((p) => p.stack > 0);
+  if (bb && seated.length >= 2) {
+    const dealer = byId(state.dealerId);
+    const sbId = seated.length === 2 && dealer && dealer.stack > 0 ? dealer.id : nextWithChips(state.dealerId);
+    const bbId = nextWithChips(sbId);
+    const post = (id, v, label) => {
+      const p = byId(id);
+      const a = Math.min(v, p.stack);
+      p.stack -= a;
+      p.bet += a;
+      state.pot += a;
+      p.last = label;
+      state.log.push({ k: 'bet', pid: id, v: a, blind: true });
+    };
+    post(sbId, sb, 'petite blinde');
+    post(bbId, bb, 'grosse blinde');
+    state.sbId = sbId;
+    state.bbId = bbId;
+    state.turnId = nextActive(bbId);
+  } else {
+    state.turnId = state.players.length ? nextActive(state.dealerId) : null;
+  }
+  state.selectedId = state.turnId;
+}
+
+// A hand nobody has bet in yet (blinds not posted either).
+const handUntouched = () => state.street === 0 && !state.pot && state.players.every((p) => !p.bet && !p.folded);
 
 function togglePotMode() {
   if (state.mode === 'win') {
@@ -531,10 +576,10 @@ function newGame() {
     state.log.push({ k: 'buy', pid: p.id, v: state.buyin });
   }
   state.dealerId = state.players[0]?.id ?? null;
-  state.turnId = state.selectedId = state.players.length ? nextActive(state.dealerId) : null;
   state.mode = 'bet';
   state.winners = [];
   state.input = '';
+  startHand();
   save();
   render();
   toast('Nouvelle partie');
@@ -561,6 +606,10 @@ function setEditing(on) {
   leaveEditor();
   if (!on) {
     for (const p of state.players) p.name = p.name.trim() || 'Joueur';
+    if (state.blinds?.[1] && handUntouched() && !state.finished) {
+      act(null);
+      startHand();
+    }
     state.selectedId = state.mode === 'win' ? state.selectedId : state.turnId;
     state.input = '';
     save();
@@ -590,6 +639,8 @@ function render() {
       if (g) addPlayer(g);
     });
     renderChoices($('#buyinChoices'), BUYIN_CHOICES, state.buyin, fmt, setBuyin);
+    renderChoices($('#blindChoices'), BLIND_CHOICES.map((b) => b.join('/')), (state.blinds || [0, 0]).join('/'),
+      (b) => (b === '0/0' ? 'aucune' : b), (b) => { state.blinds = b.split('/').map(Number); save(); render(); });
     renderChoices($('#valueChoices'), VALUE_CHOICES, state.chipValue, (c) => (c ? (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }) : 'rien'), (c) => { state.chipValue = c; save(); render(); });
     $('#endBtn').textContent = state.finished ? '🏁 Partie terminée' : '🏁 Terminer la partie';
     $('#endBtn').disabled = state.finished;
@@ -650,6 +701,14 @@ function renderList() {
       d.textContent = 'D';
       d.title = 'Donneur';
       name.append(d);
+    }
+    for (const [id, label, title] of [[state.sbId, 'PB', 'Petite blinde'], [state.bbId, 'GB', 'Grosse blinde']]) {
+      if (p.id !== id || state.street > 0) continue;
+      const bl = document.createElement('span');
+      bl.className = 'dealer blind';
+      bl.textContent = label;
+      bl.title = title;
+      name.append(bl);
     }
     const sub = document.createElement('span');
     sub.className = 'sub';

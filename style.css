@@ -908,3 +908,4 @@ details[open] .past-game-chevron { transform: rotate(90deg); }
 .settle-pay.done .settle-who, .settle-pay.done .settle-amount { text-decoration: line-through; }
 .settle-pay.done .settle-tick { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .settle .stats-note { margin: 0; }
+.dealer.blind { width: auto; padding: 0 5px; border-radius: 9px; background: var(--key-fn); color: var(--text); }

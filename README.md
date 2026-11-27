@@ -55,10 +55,17 @@ règles, elle tient seulement les comptes.
 
 - Menu *Joueurs* : **cave** de départ (10 à 200 jetons) et, si on joue de l'argent,
   **valeur d'un jeton** (de 0,01 € à 1 €). Changer la cave avant la première mise
-  redonne à chacun le nouveau montant.
+  redonne à chacun le nouveau montant. **Blindes** au choix (aucune, 1/2, 2/4, 5/10,
+  10/20), posées toutes seules à chaque main.
 - Chaque joueur a son **tapis** (jetons devant lui) et, sous son nom, son **bilan**
   (tapis − jetons achetés, en comptant sa mise en cours). Le `D` marque le donneur,
-  qui tourne à chaque main ; la parole commence à sa gauche.
+  qui passe à chaque main au joueur suivant ayant encore des jetons. Avec blindes,
+  `PB` et `GB` sont les deux joueurs suivants (en tête-à-tête, le donneur fait la
+  petite blinde) et la parole est au joueur après la grosse blinde, qui garde le
+  droit de relancer si tout le monde a seulement suivi. Sans blindes, elle commence
+  au joueur après le donneur. Après le flop, elle repart toujours du premier joueur
+  encore en jeu après le donneur ; les joueurs couchés, à tapis ou sans jetons sont
+  sautés.
 - Pavé numérique : on tape une mise, **Miser** la met au pot. Sans rien taper, le
   bouton **suit** (complète jusqu'à la plus grosse mise de la main) ou **passe parole**.
   **Tapis** met tous les jetons du joueur, **Couché** le sort de la main.
