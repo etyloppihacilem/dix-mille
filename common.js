@@ -377,6 +377,40 @@ if (window.visualViewport) window.visualViewport.addEventListener('resize', fitA
 
 /* ---------- Page setup ---------- */
 
+/* ---------- Day / night ---------- */
+
+// 'auto' follows the phone; 'light' / 'dark' force it on every page. The
+// <head> of each page applies the stored choice before the first paint.
+const THEME_KEY = 'theme';
+const THEME_BG = { light: '#f3f1ea', dark: '#121412' };
+function themeChoice() {
+  try {
+    const t = localStorage.getItem(THEME_KEY);
+    return t === 'light' || t === 'dark' ? t : 'auto';
+  } catch (e) { return 'auto'; }
+}
+
+function setThemeChoice(theme) {
+  try {
+    if (theme === 'auto') localStorage.removeItem(THEME_KEY);
+    else localStorage.setItem(THEME_KEY, theme);
+  } catch (e) { /* ignore */ }
+  applyTheme();
+}
+
+// Sets data-theme on <html> and the browser bar color to match.
+function applyTheme() {
+  const t = themeChoice();
+  const root = document.documentElement;
+  if (t === 'auto') delete root.dataset.theme;
+  else root.dataset.theme = t;
+  document.querySelectorAll('meta[name=theme-color]').forEach((m) => {
+    if (!m.dataset.media) m.dataset.media = m.media;
+    m.media = t === 'auto' ? m.dataset.media : 'all';
+    m.content = THEME_BG[t === 'auto' ? (/dark/.test(m.dataset.media) ? 'dark' : 'light') : t];
+  });
+}
+
 /* ---------- Keypad layout ---------- */
 
 // 'phone': 1 2 3 on the top row; 'computer': 7 8 9 on top, like a numpad.
@@ -412,6 +446,7 @@ function applyKeypadLayout(root = document) {
 }
 
 function initChrome() {
+  applyTheme();
   applyKeypadLayout();
   initSoundBtn();
   initWakeLock();
