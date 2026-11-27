@@ -870,3 +870,41 @@ details[open] .past-game-chevron { transform: rotate(90deg); }
 /* More settings than the other games: with the keyboard up, the panel
    scrolls and leaves room for the name being typed. */
 .poker .edit-panel { max-height: 55%; overflow-y: auto; }
+
+/* ---- Reimbursements (poker), like Tricount ---- */
+.settle { display: flex; flex-direction: column; gap: 10px; }
+.settle-bars {
+  background: var(--surface); border-radius: 12px; box-shadow: var(--shadow);
+  padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
+}
+.settle-bar {
+  display: grid; grid-template-columns: minmax(60px, 30%) 1fr auto; align-items: center; gap: 8px;
+  font-variant-numeric: tabular-nums; min-height: 28px;
+}
+.settle-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.settle-name::before { content: "\25CF"; color: var(--pc); margin-right: 5px; font-size: .8em; }
+.settle-track { position: relative; height: 14px; }
+.settle-track::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--line); }
+.settle-fill { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.settle-bar.pos .settle-fill { left: 50%; background: var(--accent); }
+.settle-bar.neg .settle-fill { right: 50%; background: var(--danger); }
+.settle-val { font-weight: 700; min-width: 72px; text-align: right; }
+.settle-bar.pos .settle-val { color: var(--accent); }
+.settle-bar.neg .settle-val { color: var(--danger); }
+.settle-list { display: flex; flex-direction: column; gap: 6px; }
+.settle-pay {
+  display: flex; align-items: center; gap: 10px; text-align: left;
+  background: var(--surface); border-radius: 12px; box-shadow: var(--shadow);
+  padding: 12px; font-variant-numeric: tabular-nums;
+}
+.settle-who { flex: 1; min-width: 0; }
+.settle-amount { font-weight: 700; font-size: 1.05rem; }
+.settle-tick {
+  width: 28px; height: 28px; border-radius: 50%; flex: none;
+  display: grid; place-items: center; font-weight: 800;
+  border: 2px solid var(--line); color: transparent;
+}
+.settle-pay.done { opacity: .6; }
+.settle-pay.done .settle-who, .settle-pay.done .settle-amount { text-decoration: line-through; }
+.settle-pay.done .settle-tick { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.settle .stats-note { margin: 0; }

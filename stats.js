@@ -244,6 +244,129 @@ function statsTable(table) {
   return wrap;
 }
 
+/* ---------- Reimbursements (poker), like Tricount ---------- */
+
+// Fewest payments settling everybody's balance: the biggest debtor pays the
+// biggest creditor, and so on. balances: [{ p, v }] (v > 0: is owed money).
+function settleDebts(balances) {
+  const debtors = balances.filter((b) => b.v < 0).map((b) => ({ p: b.p, v: -b.v }));
+  const creditors = balances.filter((b) => b.v > 0).map((b) => ({ p: b.p, v: b.v }));
+  const out = [];
+  while (debtors.length && creditors.length) {
+    debtors.sort((a, b) => b.v - a.v);
+    creditors.sort((a, b) => b.v - a.v);
+    const d = debtors[0], c = creditors[0];
+    const v = Math.min(d.v, c.v);
+    out.push({ from: d.p, to: c.p, v, key: `${d.p.id}>${c.p.id}:${v}` });
+    d.v -= v; c.v -= v;
+    if (!d.v) debtors.shift();
+    if (!c.v) creditors.shift();
+  }
+  return out;
+}
+
+const euros = (cents) => (cents / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+
+/* Balances and reimbursements of a poker game, as in Tricount: a bar per
+   player, then who pays whom, each payment ticked once done, and a summary
+   to share. opts: { balances: [{ p, v }] in chips, chipValue (cents),
+   paid: { key: true }, onPaid(paid), title } */
+function settlementView(opts) {
+  const box = document.createElement('div');
+  box.className = 'settle';
+  const amount = (chips) => (opts.chipValue ? euros(chips * opts.chipValue) : `${fmt(chips)} jeton${chips > 1 ? 's' : ''}`);
+  const sign = (v) => (v > 0 ? '+' : v < 0 ? '−' : '');
+  const paid = { ...(opts.paid || {}) };
+  const max = Math.max(1, ...opts.balances.map((b) => Math.abs(b.v)));
+
+  const bars = document.createElement('div');
+  bars.className = 'settle-bars';
+  for (const b of [...opts.balances].sort((x, y) => y.v - x.v)) {
+    const row = document.createElement('div');
+    row.className = 'settle-bar' + (b.v > 0 ? ' pos' : b.v < 0 ? ' neg' : '');
+    row.style.setProperty('--pc', markColor(b.p.color));
+    const name = document.createElement('span');
+    name.className = 'settle-name';
+    name.textContent = b.p.name;
+    const track = document.createElement('span');
+    track.className = 'settle-track';
+    const fill = document.createElement('span');
+    fill.className = 'settle-fill';
+    fill.style.width = `${(50 * Math.abs(b.v)) / max}%`;
+    track.append(fill);
+    const val = document.createElement('span');
+    val.className = 'settle-val';
+    val.textContent = sign(b.v) + amount(Math.abs(b.v));
+    row.append(name, track, val);
+    bars.append(row);
+  }
+  box.append(bars);
+
+  const list = document.createElement('div');
+  list.className = 'settle-list';
+  const debts = settleDebts(opts.balances);
+  const status = document.createElement('p');
+  status.className = 'stats-note';
+  const update = () => {
+    const left = debts.filter((d) => !paid[d.key]).length;
+    status.textContent = !debts.length ? 'Personne ne doit rien : tout le monde repart à l’équilibre.'
+      : left ? `${left} remboursement${left > 1 ? 's' : ''} à faire sur ${debts.length} · touche-en un une fois réglé.`
+        : 'Tout est remboursé 🎉';
+  };
+  for (const d of debts) {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'settle-pay' + (paid[d.key] ? ' done' : '');
+    const who = document.createElement('span');
+    who.className = 'settle-who';
+    const from = document.createElement('strong');
+    from.textContent = d.from.name;
+    const to = document.createElement('strong');
+    to.textContent = d.to.name;
+    who.append(from, ' doit à ', to);
+    const val = document.createElement('span');
+    val.className = 'settle-amount';
+    val.textContent = amount(d.v);
+    const tick = document.createElement('span');
+    tick.className = 'settle-tick';
+    tick.textContent = '✓';
+    row.append(who, val, tick);
+    row.addEventListener('click', () => {
+      if (paid[d.key]) delete paid[d.key]; else paid[d.key] = true;
+      row.classList.toggle('done', !!paid[d.key]);
+      update();
+      if (opts.onPaid) opts.onPaid({ ...paid });
+    });
+    list.append(row);
+  }
+  update();
+  box.append(list, status);
+
+  const text = () => [
+    opts.title || 'Poker',
+    ...(opts.chipValue ? [`1 jeton = ${euros(opts.chipValue)}`] : []),
+    '',
+    'Soldes :',
+    ...[...opts.balances].sort((x, y) => y.v - x.v).map((b) => `• ${b.p.name} : ${sign(b.v)}${amount(Math.abs(b.v))}`),
+    '',
+    debts.length ? 'Remboursements :' : 'Personne ne doit rien.',
+    ...debts.map((d) => `• ${d.from.name} → ${d.to.name} : ${amount(d.v)}${paid[d.key] ? ' ✓' : ''}`),
+  ].join('\n');
+  const share = document.createElement('button');
+  share.type = 'button';
+  share.className = 'wide-btn settle-share';
+  share.textContent = '📤 Partager le récap';
+  share.addEventListener('click', async () => {
+    const t = text();
+    try {
+      if (navigator.share) { await navigator.share({ title: opts.title || 'Poker', text: t }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(t); toast('Récap copié'); } catch (e) { toast('Copie impossible'); }
+  });
+  box.append(share);
+  return box;
+}
+
 /* opts: { title, headline, series, chart: { target, xName, xTitle },
            chartNote, tables: [...], lists: [{ title, items }], onNewGame } */
 function openStats(opts) {
@@ -281,6 +404,12 @@ function openStats(opts) {
     h3.textContent = title;
     sheet.append(h3);
   };
+
+  // Blocks shown first (poker: reimbursements).
+  for (const block of opts.blocks || []) {
+    section(block.title);
+    sheet.append(block.el);
+  }
 
   section('Progression');
   if (opts.series && opts.series.some((s) => s.points.length > 1)) {

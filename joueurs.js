@@ -681,6 +681,23 @@ function openRecordStats(g) {
     });
   }
 
+  // Poker: who pays whom, payments ticked here are kept with the game.
+  const blocks = [];
+  if (g.game === 'poker') {
+    const balances = g.players.map((p) => ({ p: { id: p.id, ...who(p) }, v: p.score }));
+    blocks.push({
+      title: 'Remboursements',
+      el: settlementView({
+        balances, chipValue: g.chipValue || 0, paid: g.paid,
+        onPaid: (paid) => {
+          const h = loadHistory();
+          const rec = h.find((r) => r.gameId === g.gameId);
+          if (rec) { rec.paid = paid; g.paid = paid; saveHistory(h); }
+        },
+        title: `Poker du ${new Date(g.endedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`,
+      }),
+    });
+  }
   const winners = sides.filter((x) => x.won).map((x) => x.name).join(' et ');
   const date = new Date(g.endedAt).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   openStats({
@@ -692,6 +709,7 @@ function openRecordStats(g) {
       ? 'Partie ajoutée à la main : pas de détail tour par tour.'
       : 'Le détail tour par tour n’est pas disponible pour cette partie (terminée avant cette mise à jour, ou reçue d’un autre téléphone).',
     tables,
+    blocks,
     closeLabel: 'Fermer',
   });
 }

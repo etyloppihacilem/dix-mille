@@ -54,7 +54,7 @@ Une banque de jetons, tous de même valeur : l'app ne connaît ni les cartes ni 
 règles, elle tient seulement les comptes.
 
 - Menu *Joueurs* : **cave** de départ (10 à 200 jetons) et, si on joue de l'argent,
-  **valeur d'un jeton** (0,05 € à 1 €). Changer la cave avant la première mise
+  **valeur d'un jeton** (de 0,01 € à 1 €). Changer la cave avant la première mise
   redonne à chacun le nouveau montant.
 - Chaque joueur a son **tapis** (jetons devant lui) et, sous son nom, son **bilan**
   (tapis − jetons achetés, en comptant sa mise en cours). Le `D` marque le donneur,
@@ -68,9 +68,13 @@ règles, elle tient seulement les comptes.
   monde s'est couché sauf un, le pot lui est proposé directement.
 - **+ Recave** : le joueur sélectionné rachète une cave (ou le montant tapé).
 - `↶` / `↷` annulent et rétablissent chaque action.
-- **🏦 Comptes de la banque** : tapis, jetons achetés, recaves, bilan en jetons et en
-  euros, courbe des bilans main par main, et **qui paie qui** (le moins de
-  virements possible). **🏁 Terminer la partie** enregistre la partie dans
+- **🏦 Comptes de la banque** : d'abord les **remboursements**, comme dans Tricount :
+  le solde de chacun (barre verte s'il récupère de l'argent, rouge s'il en doit), puis
+  qui doit combien à qui, avec le moins de virements possible. On touche un
+  remboursement une fois réglé pour le cocher ; « 📤 Partager le récap » envoie le
+  résumé (ou le copie). Ensuite : tapis, jetons achetés, recaves, bilan en jetons et
+  en euros, courbe des bilans main par main. Les remboursements restent consultables
+  et cochables depuis la partie dans l'historique. **🏁 Terminer la partie** enregistre la partie dans
   l'historique (score = bilan en jetons, gagnant = meilleur bilan).
 
 ## Autre jeu (`autre.html`)

@@ -9,7 +9,7 @@
 const STORAGE_KEY = 'poker-state-v1';
 const BUYIN_CHOICES = [10, 20, 25, 50, 100, 200];
 // Value of one chip in cents (0 = chips only).
-const VALUE_CHOICES = [0, 5, 10, 50, 100];
+const VALUE_CHOICES = [0, 1, 5, 10, 50, 100];
 const MAX_DIGITS = 5;
 
 /* ---------- State ---------- */
@@ -25,6 +25,7 @@ function defaultState() {
     players,
     buyin,            // chips of a cave
     chipValue: 0,     // cents per chip
+    paid: {},         // reimbursements already made at the end, by key
     pot: 0,
     hand: 1,
     dealerId: players[0]?.id ?? null,
@@ -106,6 +107,8 @@ function syncRecord() {
       turns: pts[p.id].length, pts: pts[p.id],
     })),
     winners: state.players.filter((p) => net(p) === best).map((p) => p.id),
+    ...(state.chipValue ? { chipValue: state.chipValue } : {}),
+    ...(Object.keys(state.paid || {}).length ? { paid: state.paid } : {}),
   });
 }
 
@@ -375,25 +378,6 @@ function tapPlayer(id) {
 
 /* ---------- Accounts ---------- */
 
-// Fewest payments settling everybody's balance: the biggest debtor pays the
-// biggest creditor, and so on.
-function settlements() {
-  const debtors = state.players.filter((p) => net(p) < 0).map((p) => ({ p, v: -net(p) }));
-  const creditors = state.players.filter((p) => net(p) > 0).map((p) => ({ p, v: net(p) }));
-  const out = [];
-  while (debtors.length && creditors.length) {
-    debtors.sort((a, b) => b.v - a.v);
-    creditors.sort((a, b) => b.v - a.v);
-    const d = debtors[0], c = creditors[0];
-    const v = Math.min(d.v, c.v);
-    out.push({ from: d.p, to: c.p, v });
-    d.v -= v; c.v -= v;
-    if (!d.v) debtors.shift();
-    if (!c.v) creditors.shift();
-  }
-  return out;
-}
-
 function showAccounts() {
   const players = state.players;
   const { pts } = progress();
@@ -408,7 +392,6 @@ function showAccounts() {
     ['Bilan', ...players.map((p) => signed(net(p)))],
   ];
   if (state.chipValue) rows.push(['Bilan en €', ...players.map((p) => (net(p) < 0 ? '−' : net(p) > 0 ? '+' : '') + money(Math.abs(net(p))))]);
-  const pays = settlements().map((s) => `${s.from.name} → ${s.to.name} : ${plural(s.v, 'jeton')}${state.chipValue ? ` · ${money(s.v)}` : ''}`);
   const bank = [
     `Jetons sortis de la banque : ${fmt(issued)}${state.chipValue ? ` (${money(issued)})` : ''}`,
     `Sur la table : ${fmt(onTable)} en tapis${state.pot ? ` + ${fmt(state.pot)} au pot` : ''}`,
@@ -421,11 +404,18 @@ function showAccounts() {
     series: players.map((p) => ({ name: p.name, color: p.color, points: [[0, 0], ...pts[p.id].map((v, i) => [i + 1, v])] })),
     chart: { xName: 'main', xTitle: 'Main', yName: 'Bilan en jetons' },
     chartNote: 'La courbe des bilans apparaît après la première main distribuée.',
+    blocks: [{
+      title: 'Remboursements',
+      el: settlementView({
+        balances: players.map((p) => ({ p, v: net(p) })),
+        chipValue: state.chipValue,
+        paid: state.paid,
+        onPaid: (paid) => { state.paid = paid; save(); },
+        title: `Poker du ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`,
+      }),
+    }],
     tables: [{ title: 'Bilan', players, rows }],
-    lists: [
-      { title: 'Qui paie qui', items: pays.length ? pays : ['Personne ne doit rien.'] },
-      { title: 'Banque', items: bank },
-    ],
+    lists: [{ title: 'Banque', items: state.chipValue ? bank : [...bank, 'Pour voir les montants en euros, choisis la valeur d’un jeton dans le menu Joueurs.'] }],
     onNewGame: newGame,
   });
 }
@@ -476,6 +466,7 @@ function newGame() {
   state.finished = false;
   state.pot = 0;
   state.hand = 1;
+  state.paid = {};
   state.history = [];
   state.redo = [];
   state.log = [];
