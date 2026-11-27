@@ -10,6 +10,8 @@
     if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
       document.querySelector('meta[name=viewport]').content += ', viewport-fit=cover';
     }
+    // Day / night forced in the settings (common.js), before the first paint.
+    try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) { /* ignore */ }
   </script>
   <meta name="theme-color" content="#f3f1ea" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#121412" media="(prefers-color-scheme: dark)">
@@ -67,6 +69,10 @@
       <span>Pavé numérique</span>
       <div id="keypadChoice" class="chips"></div>
     </div>
+    <div class="setting-row">
+      <span>Affichage</span>
+      <div id="themeChoice" class="chips"></div>
+    </div>
   </section>
   <p id="appVersion" class="app-version"></p>
 
@@ -89,6 +95,19 @@
       }
     }
     renderKeypadChoice();
+    function renderThemeChoice() {
+      const box = document.getElementById('themeChoice');
+      box.textContent = '';
+      for (const [theme, label] of [['auto', 'Automatique'], ['light', '☀ Jour'], ['dark', '☾ Nuit']]) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip' + (themeChoice() === theme ? ' on' : '');
+        b.textContent = label;
+        b.addEventListener('click', () => { setThemeChoice(theme); renderThemeChoice(); });
+        box.append(b);
+      }
+    }
+    renderThemeChoice();
   </script>
 </body>
 </html>
