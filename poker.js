@@ -38,6 +38,7 @@ function defaultState() {
     acted: [],        // players who spoke since the last raise of the betting round
     street: 0,        // 0 avant le flop, 1 flop, 2 turn, 3 river, 4 abattage
     blinds: [0, 0],   // petite et grosse blinde
+    potIdx: 0,        // pots of the hand already handed out (main, then side pots)
     sbId: null,       // who posted them this hand
     bbId: null,
     input: '',
@@ -155,7 +156,7 @@ function ensureIds() {
 function capture() {
   return JSON.stringify({
     players: state.players.map(({ id, stack, bought, rebuys, bet, folded, last }) => ({ id, stack, bought, rebuys, bet, folded, last })),
-    pot: state.pot, hand: state.hand, dealerId: state.dealerId, turnId: state.turnId, acted: state.acted, street: state.street, sbId: state.sbId, bbId: state.bbId, logLen: state.log.length,
+    pot: state.pot, hand: state.hand, dealerId: state.dealerId, turnId: state.turnId, acted: state.acted, street: state.street, sbId: state.sbId, bbId: state.bbId, logLen: state.log.length, potIdx: state.potIdx,
   });
 }
 
@@ -172,6 +173,7 @@ function restore(json) {
   state.acted = h.acted || [];
   state.street = h.street || 0;
   state.sbId = h.sbId ?? null;
+  state.potIdx = h.potIdx || 0;
   state.bbId = h.bbId ?? null;
   ensureIds();
   state.selectedId = state.turnId;
@@ -237,7 +239,7 @@ function press(k) {
       break;
     }
     default:
-      if (/^\d$/.test(k)) {
+      if (/^\d$/.test(k) && state.mode === 'bet') {
         sfx.key();
         const s = (state.input + k).replace(/^0+(?=\d)/, '');
         if (s.length <= MAX_DIGITS) state.input = s;
@@ -256,6 +258,7 @@ function bet() {
   const v = state.input === '' ? toCall(p) : inputValue();
   if (v > p.stack) { toast(`${p.name} n’a que ${plural(p.stack, 'jeton')}`); return; }
   const raise = p.bet + v > maxBet();
+  const potsBefore = contested().length;
   if (v === 0) {
     act({ k: 'check', pid: p.id })();
     p.last = 'parole';
@@ -273,6 +276,7 @@ function bet() {
   // After act(), so that undoing restores who had spoken before.
   if (raise) state.acted = [p.id];
   else if (!state.acted.includes(p.id)) state.acted.push(p.id);
+  sidePotNotice(potsBefore);
   state.input = '';
   state.turnId = nextActive(p.id);
   state.selectedId = state.turnId;
@@ -309,7 +313,10 @@ function closeRoundIfEven() {
   const showdown = state.street >= 3 || toAct.length < 2;
   evenBeep(showdown);
   if (showdown) {
-    toast(state.street < 3 ? 'Mises égales · on retourne tout : abattage !' : 'Mises égales · abattage : on montre !', 3000);
+    const side = contested().length - 1;
+    toast((state.street < 3 ? 'Mises égales · on retourne tout : abattage !' : 'Mises égales · abattage : on montre !')
+      + (side > 0 ? ` · ${side > 1 ? `${side} pots annexes` : '1 pot annexe'}` : ''), 3000);
+    if (side > 0) setTimeout(() => toast('Pot par pot : d’abord le pot principal, puis le pot annexe', 3400), 3100);
     state.street = 4;
     state.mode = 'win';
     state.winners = [];
@@ -363,36 +370,103 @@ function buyIn() {
   render();
 }
 
-/* Gives the pot (or the typed part of it, for a side pot) to the chosen
+/* Pots of the hand, built from what each player put in (p.bet): a player
+   all in can only win from each opponent as much as they put in
+   themselves. Each level of bet of a player still in the hand closes a pot
+   that only the players who reached it can win: the main pot, then side
+   pots. Chips of folded players stay in the pots they reached. A pot only
+   one player can win is the part of a bet nobody called: it goes back to
+   that player. */
+function computePots() {
+  const live = state.players.filter((p) => !p.folded);
+  const levels = [...new Set(live.map((p) => p.bet).filter((b) => b > 0))].sort((a, b) => a - b);
+  const out = [];
+  let prev = 0;
+  for (const level of levels) {
+    const amount = state.players.reduce((t, p) => t + Math.max(0, Math.min(p.bet, level) - prev), 0);
+    const eligible = live.filter((p) => p.bet >= level).map((p) => p.id);
+    const last = out[out.length - 1];
+    if (last && last.eligible.join() === eligible.join()) last.amount += amount;
+    else if (amount) out.push({ amount, eligible });
+    prev = level;
+  }
+  // Folded players' chips above the highest bet still in play.
+  const extra = state.players.reduce((t, p) => t + Math.max(0, p.bet - prev), 0);
+  if (extra && out.length) out[out.length - 1].amount += extra;
+  const total = out.reduce((t, x) => t + x.amount, 0);
+  if (!out.length || (!state.potIdx && total !== state.pot)) {
+    // No bet to split (or an older game): one pot for everybody still in.
+    return state.pot ? [{ amount: state.pot, eligible: live.map((p) => p.id) }] : [];
+  }
+  return out;
+}
+
+// Pots several players are fighting for (the main pot and the side pots).
+const contested = () => computePots().filter((x) => x.eligible.length > 1);
+
+const potLabel = (i) => (i === 0 ? 'Pot principal' : contested().length > 2 ? `Pot annexe ${i}` : 'Pot annexe');
+
+// Reminder of the rule, when a side pot appears.
+function sidePotNotice(before) {
+  const pots = contested();
+  if (pots.length <= before || pots.length < 2) return;
+  const capped = state.players.filter((p) => !p.folded && p.stack === 0 && p.bet > 0 && p.bet < maxBet());
+  const who = capped.length ? capped.map((p) => `${p.name} (tapis ${fmt(p.bet)})`).join(', ') : 'Un joueur à tapis';
+  setTimeout(() => toast(`Pot annexe : ${who} ne peut gagner que sa mise de chaque joueur`, 4200), 1200);
+}
+
+/* Gives the current pot (main pot, then each side pot) to the chosen
    winners, shared equally; odd chips go to the first winners after the
    dealer. Once the pot is empty, the hand is over and the next one starts. */
 function awardPot() {
   if (!state.pot) { toast('Le pot est vide'); return; }
-  const chosen = state.winners.map(byId).filter(Boolean);
+  const pots = computePots();
+  const live = state.players.filter((p) => !p.folded);
+  const lone = live.length === 1;
+  const pot = pots[state.potIdx] || { amount: state.pot, eligible: live.map((p) => p.id) };
+  const chosen = state.winners.map(byId).filter((w) => w && (lone || pot.eligible.includes(w.id)));
   if (!chosen.length) { toast('Touche le ou les gagnants'); return; }
-  const amount = state.input === '' ? state.pot : inputValue();
-  if (amount > state.pot) { toast(`Le pot ne contient que ${plural(state.pot, 'jeton')}`); return; }
-  if (!amount) return;
   const d = indexOf(state.dealerId), n = state.players.length;
-  chosen.sort((a, b) => ((indexOf(a.id) - d - 1 + n) % n) - ((indexOf(b.id) - d - 1 + n) % n));
+  chosen.sort((x, y) => ((indexOf(x.id) - d - 1 + n) % n) - ((indexOf(y.id) - d - 1 + n) % n));
+  const gains = {};
+  const give = (id, v) => { gains[id] = (gains[id] || 0) + v; };
+  // Everybody else folded: every pot is theirs.
+  let amount = lone ? state.pot : pot.amount;
   const share = Math.floor(amount / chosen.length);
   let rest = amount - share * chosen.length;
-  const gains = {};
-  for (const w of chosen) { gains[w.id] = share + (rest > 0 ? 1 : 0); rest--; }
-  const end = amount === state.pot;
+  for (const w of chosen) { give(w.id, share + (rest > 0 ? 1 : 0)); rest--; }
+  let next = lone ? pots.length : state.potIdx + 1;
+  // Bets nobody called go back to their owner.
+  const returned = [];
+  while (next < pots.length && pots[next].eligible.length === 1) {
+    give(pots[next].eligible[0], pots[next].amount);
+    returned.push([byId(pots[next].eligible[0]), pots[next].amount]);
+    amount += pots[next].amount;
+    next++;
+  }
+  const end = next >= pots.length || amount >= state.pot;
   const done = act({ k: 'win', gains, end });
-  for (const w of chosen) { w.stack += gains[w.id]; w.last = `gagne +${fmt(gains[w.id])}`; }
+  for (const [id, v] of Object.entries(gains)) { const w = byId(id); w.stack += v; w.last = `gagne +${fmt(v)}`; }
   state.pot -= amount;
+  state.potIdx = next;
   done();
   sfx.win();
-  toast(chosen.length > 1
-    ? `Pot partagé : ${chosen.map((w) => `${w.name} +${fmt(gains[w.id])}`).join(', ')}`
-    : `${chosen[0].name} remporte ${plural(amount, 'jeton')}`, 2400);
+  const label = pots.length > 1 && !lone ? `${potLabel(next - 1 - returned.length)} : ` : '';
+  const won = (w) => gains[w.id] - returned.filter(([r]) => r === w).reduce((t, [, v]) => t + v, 0);
+  toast(label + (chosen.length > 1
+    ? `partagé, ${chosen.map((w) => `${w.name} +${fmt(won(w))}`).join(', ')}`
+    : `${chosen[0].name} remporte ${plural(won(chosen[0]), 'jeton')}`)
+    + returned.map(([w, v]) => ` · ${w.name} récupère ${fmt(v)} non suivi${v > 1 ? 's' : ''}`).join(''), 3200);
   state.input = '';
   state.winners = [];
   if (end) newHand();
-  else { state.mode = 'win'; toast(`Reste ${plural(state.pot, 'jeton')} au pot : à qui ?`, 2400); }
+  else {
+    state.mode = 'win';
+    setTimeout(() => toast(`${potLabel(next)} (${plural(pots[next].amount, 'jeton')}) : seuls ${names(pots[next].eligible)} peuvent le gagner`, 3600), 1800);
+  }
 }
+
+const names = (ids) => ids.map((id) => byId(id)?.name).filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' et $1');
 
 function newHand() {
   for (const p of state.players) {
@@ -415,6 +489,7 @@ function newHand() {
    closeRoundIfEven() gives the word to the first player after the dealer. */
 function startHand() {
   state.acted = [];
+  state.potIdx = 0;
   state.street = 0;
   state.sbId = state.bbId = null;
   const [sb, bb] = state.blinds || [0, 0];
@@ -461,9 +536,16 @@ function togglePotMode() {
   render();
 }
 
+const currentPot = () => computePots()[state.potIdx] || null;
+
 function tapPlayer(id) {
   const p = byId(id);
   if (state.mode === 'win') {
+    const pot = currentPot();
+    if (pot && !pot.eligible.includes(id) && state.players.filter((q) => !q.folded).length > 1) {
+      toast(p.folded ? `${p.name} est couché` : `${p.name} n’a pas misé assez pour ce pot`);
+      return;
+    }
     state.winners = state.winners.includes(id) ? state.winners.filter((w) => w !== id) : [...state.winners, id];
     state.selectedId = id;
   } else {
@@ -672,6 +754,7 @@ function renderList() {
     return;
   }
   const win = state.mode === 'win';
+  const potNow = win ? currentPot() : null;
   // Chips in the pot still count as theirs until the hand is handed out.
   const shown = (p) => net(p) + p.bet;
   const top = Math.max(...state.players.map(shown));
@@ -683,6 +766,7 @@ function renderList() {
     row.append(makeHandle(row, listEl, (ids) => { sortByIds(state.players, ids); save(); render(); }));
 
     const selected = win ? state.winners.includes(p.id) : p.id === state.selectedId;
+    if (win && potNow && state.players.some((q) => q !== p && !q.folded)) row.classList.toggle('out-of-pot', !potNow.eligible.includes(p.id));
     row.classList.toggle('selected', selected);
     row.classList.toggle('turn', !win && p.id === state.turnId);
     row.classList.toggle('folded', p.folded);
@@ -751,7 +835,25 @@ function renderList() {
   }
 }
 
+// Reminder shown above the keypad while the hand has side pots.
+function renderSidePots() {
+  const box = $('#sidePots');
+  const pots = state.players.length ? contested() : [];
+  box.hidden = pots.length < 2;
+  if (box.hidden) return;
+  const capped = state.players.filter((p) => !p.folded && (p.stack === 0 || state.mode === 'win') && p.bet > 0 && p.bet < maxBet());
+  box.textContent = '';
+  const line = document.createElement('div');
+  line.className = 'side-pots-list';
+  line.textContent = '⚠ ' + pots.map((x, i) => `${i ? (pots.length > 2 ? `Annexe ${i}` : 'Annexe') : 'Principal'} ${fmt(x.amount)}${i ? ` (${names(x.eligible)})` : ''}`).filter((_, i) => i >= state.potIdx).join(' · ');
+  const rule = document.createElement('div');
+  rule.className = 'side-pots-rule';
+  rule.textContent = `${capped.length ? names(capped.map((p) => p.id)) : 'Le joueur à tapis'} ne peu${capped.length > 1 ? 'vent' : 't'} gagner que ${capped.length > 1 ? 'leur' : 'sa'} mise de chaque joueur.`;
+  box.append(line, rule);
+}
+
 function renderEntry() {
+  renderSidePots();
   const p = byId(state.selectedId);
   const ok = $('#okBtn');
   const potBtn = $('#potBtn');
@@ -772,9 +874,17 @@ function renderEntry() {
   if (state.mode === 'win') {
     const chosen = state.winners.map(byId).filter(Boolean);
     $('#entryDot').style.background = chosen.length === 1 ? chosen[0].color : 'var(--win)';
-    $('#entryName').textContent = chosen.length ? `Pot pour ${chosen.map((w) => w.name).join(' et ')}${chosen.length > 1 ? ' (partagé)' : ''}` : 'Qui remporte le pot ? Touche le ou les gagnants';
-    $('#entryCalc').textContent = state.input ? `${fmt(v)} sur ${fmt(state.pot)} au pot` : `Pot : ${plural(state.pot, 'jeton')}`;
-    ok.textContent = `Donner ${fmt(state.input ? v : state.pot)}`;
+    const pots = computePots();
+    const lone = state.players.filter((q) => !q.folded).length === 1;
+    const pot = lone ? null : pots[state.potIdx];
+    const several = pots.filter((x) => x.eligible.length > 1).length > 1;
+    const label = pot && several ? potLabel(state.potIdx) : 'Pot';
+    const amount = pot ? pot.amount : state.pot;
+    $('#entryName').textContent = chosen.length
+      ? `${label} pour ${chosen.map((w) => w.name).join(' et ')}${chosen.length > 1 ? ' (partagé)' : ''}`
+      : pot && several && state.potIdx > 0 ? `${label} : entre ${names(pot.eligible)}` : `${label} : touche le ou les gagnants`;
+    $('#entryCalc').textContent = plural(amount, 'jeton');
+    ok.textContent = `Donner ${fmt(amount)}`;
     return;
   }
   $('#entryDot').style.background = p.color;
@@ -791,7 +901,8 @@ function renderEntry() {
     $('#entryCalc').textContent = `${fmt(p.stack)} − ${fmt(v)} = ${v > p.stack ? 'pas assez' : fmt(p.stack - v)}`;
     ok.textContent = v === p.stack ? `Tapis ${fmt(v)}` : `Miser ${fmt(v)}`;
   } else {
-    $('#entryCalc').textContent = `Tapis ${fmt(p.stack)} · pot ${fmt(state.pot)}`;
+    // With side pots, the pots are listed just above.
+    $('#entryCalc').textContent = contested().length > 1 ? `Tapis ${fmt(p.stack)}` : `Tapis ${fmt(p.stack)} · pot ${fmt(state.pot)}`;
     ok.textContent = call ? (call === p.stack ? `Tapis ${fmt(call)}` : `Suivre ${fmt(call)}`) : 'Parole';
   }
 }

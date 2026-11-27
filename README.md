@@ -70,9 +70,15 @@ règles, elle tient seulement les comptes.
   bouton **suit** (complète jusqu'à la plus grosse mise de la main) ou **passe parole**.
   **Tapis** met tous les jetons du joueur, **Couché** le sort de la main.
 - **🏆 Pot** : toucher le ou les gagnants, puis **Donner**. À plusieurs, le pot est
-  partagé (les jetons impairs vont aux premiers après le donneur). Pour un pot
-  annexe, taper le montant : le reste attend au pot un autre gagnant. Quand tout le
+  partagé (les jetons impairs vont aux premiers après le donneur). Quand tout le
   monde s'est couché sauf un, le pot lui est proposé directement.
+- **Pots annexes automatiques** : un joueur à tapis ne peut gagner de chaque
+  adversaire que ce qu'il a lui-même misé. L'app découpe le pot à chaque niveau de
+  tapis : pot principal (tout le monde), puis pot(s) annexe(s) réservé(s) à ceux qui
+  ont misé plus. Un message le rappelle quand un pot annexe apparaît, le montant
+  s'affiche au-dessus du pavé (« pot 90 + 40 »), et à l'abattage on donne pot par
+  pot : seuls les joueurs qui peuvent gagner le pot en cours sont touchables. Une
+  mise que personne n'a suivie revient à son propriétaire.
 - **Bip quand les mises sont égales** : dès que chacun des joueurs encore en jeu a
   parlé depuis la dernière relance et que tous ont misé autant (ceux à tapis restent
   pour ce qu'ils ont mis), deux bips (et une vibration) signalent la fin du tour
