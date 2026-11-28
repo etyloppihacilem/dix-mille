@@ -52,7 +52,7 @@ function loadState() {
   let s = loadJSON(STORAGE_KEY);
   if (!s || !Array.isArray(s.players)) return defaultState();
   s = linkToRoster(s, (st) => st.players);
-  return { ...defaultState(), ...s, input: '', mode: s.mode === 'win' ? 'win' : 'bet' };
+  return { ...defaultState(), ...s, input: '', mode: s.mode === 'win' ? 'win' : 'bet', bankUnit: 'chips' };
 }
 
 let state = loadState();
@@ -243,7 +243,7 @@ function press(k) {
       undo();
       break;
     case 'ok':
-      if (state.mode === 'win') awardPot(); else bet();
+      if (state.mode === 'win') awardPot(); else if (state.mode === 'bank') bankBuy(); else bet();
       break;
     case 'fold':
       fold();
@@ -256,7 +256,7 @@ function press(k) {
       break;
     }
     default:
-      if (/^\d$/.test(k) && state.mode === 'bet') {
+      if (/^\d$/.test(k) && state.mode !== 'win') {
         sfx.key();
         const s = (state.input + k).replace(/^0+(?=\d)/, '');
         if (s.length <= MAX_DIGITS) state.input = s;
@@ -369,23 +369,77 @@ function fold() {
   scrollToSelected = true;
 }
 
-function buyIn() {
+/* ---------- Bank ---------- */
+
+// The bank sells chips: tap who buys, then a quick amount (caves) or a
+// number typed on the keypad, in chips or, with a chip value, in euros.
+function toggleBank() {
+  if (state.mode === 'bank') {
+    state.mode = 'bet';
+    state.selectedId = state.turnId;
+  } else {
+    state.mode = 'bank';
+    state.winners = [];
+  }
+  state.bankUnit = 'chips';
+  state.input = '';
+  save();
+  render();
+}
+
+// Chips bought with what is typed (nothing typed: one cave).
+function bankChips() {
+  if (state.input === '') return state.buyin;
+  if (state.bankUnit === 'eur' && state.chipValue) return Math.floor((inputValue() * 100) / state.chipValue);
+  return inputValue();
+}
+
+function bankBuy() {
   const p = byId(state.selectedId);
-  if (!p || editing) return;
-  const v = state.input === '' ? state.buyin : inputValue();
-  if (!v) return;
+  if (!p) return;
+  const v = bankChips();
+  if (!v) { toast(state.bankUnit === 'eur' ? 'Pas assez pour un jeton' : 'Tape un nombre de jetons'); return; }
   const done = act({ k: 'buy', pid: p.id, v });
   p.stack += v;
   p.bought += v;
   p.rebuys++;
-  p.last = `recave +${fmt(v)}`;
+  if (p.allin && p.stack > 0 && !p.bet) p.allin = false;
+  p.last = `achat +${fmt(v)}`;
   done();
   sfx.set();
+  toast(`🏦 ${p.name} achète ${plural(v, 'jeton')}${state.chipValue ? ` · ${money(v)}` : ''}`, 2400);
   state.input = '';
+  state.mode = 'bet';
+  state.bankUnit = 'chips';
   state.selectedId = state.turnId;
-  toast(`${p.name} rachète ${plural(v, 'jeton')}${state.chipValue ? ` (${money(v)})` : ''}`);
-  save();
-  render();
+}
+
+function renderBankQuick() {
+  const box = $('#bankQuick');
+  box.hidden = state.mode !== 'bank';
+  if (box.hidden) return;
+  box.textContent = '';
+  const chip = (label, on, fn) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip' + (on ? ' on' : '');
+    b.textContent = label;
+    b.addEventListener('click', () => { sfx.key(); fn(); save(); render(); });
+    box.append(b);
+  };
+  const caves = [[0.5, '½ cave'], [1, '1 cave'], [2, '2 caves'], [3, '3 caves']];
+  for (const [k, label] of caves) {
+    const v = Math.round(state.buyin * k);
+    if (!v) continue;
+    const typed = state.bankUnit === 'chips' && state.input === String(v);
+    chip(`${label} · ${fmt(v)}`, typed || (k === 1 && state.input === ''), () => { state.bankUnit = 'chips'; state.input = k === 1 ? '' : String(v); });
+  }
+  if (state.chipValue) {
+    chip(state.bankUnit === 'eur' ? 'Taper en jetons' : 'Taper en €', false, () => {
+      state.bankUnit = state.bankUnit === 'eur' ? 'chips' : 'eur';
+      state.input = '';
+    });
+  }
 }
 
 /* Pots of the hand, built from what each player put in (p.bet): a player
@@ -574,6 +628,8 @@ function tapPlayer(id) {
     }
     state.winners = state.winners.includes(id) ? state.winners.filter((w) => w !== id) : [...state.winners, id];
     state.selectedId = id;
+  } else if (state.mode === 'bank') {
+    state.selectedId = id;
   } else {
     if (state.selectedId !== id) state.input = '';
     state.selectedId = id;
@@ -734,6 +790,7 @@ let scrollToSelected = true;
 function render() {
   document.body.classList.toggle('editing', editing);
   document.body.classList.toggle('pot-mode', state.mode === 'win');
+  document.body.classList.toggle('bank-mode', state.mode === 'bank');
   $('#playPanel').hidden = editing;
   $('#editPanel').hidden = !editing;
   $('#editBtn').textContent = editing ? 'Terminé' : editLabel;
@@ -746,10 +803,16 @@ function render() {
       const g = newGuest();
       if (g) addPlayer(g);
     });
-    renderChoices($('#buyinChoices'), BUYIN_CHOICES, state.buyin, fmt, setBuyin);
+    renderChoices($('#buyinChoices'), BUYIN_CHOICES, state.buyin, fmt, setBuyin, async () => {
+      const v = await askNumber({ title: 'Cave de départ', unit: 'jetons', value: state.buyin, max: 99999 });
+      if (v) setBuyin(Math.round(v));
+    });
     renderChoices($('#blindChoices'), BLIND_CHOICES.map((b) => b.join('/')), (state.blinds || [0, 0]).join('/'),
       (b) => (b === '0/0' ? 'aucune' : b), (b) => { state.blinds = b.split('/').map(Number); save(); render(); });
-    renderChoices($('#valueChoices'), VALUE_CHOICES, state.chipValue, (c) => (c ? (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }) : 'rien'), (c) => { state.chipValue = c; save(); render(); });
+    renderChoices($('#valueChoices'), VALUE_CHOICES, state.chipValue, (c) => (c ? (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }) : 'rien'), (c) => { state.chipValue = c; save(); render(); }, async () => {
+      const v = await askNumber({ title: 'Valeur d’un jeton', unit: '€', decimals: 2, value: state.chipValue / 100, max: 1000 });
+      if (v != null) { state.chipValue = Math.round(v * 100); save(); render(); }
+    });
     $('#endBtn').textContent = state.finished ? '🏁 Partie terminée' : '🏁 Terminer la partie';
     $('#endBtn').disabled = state.finished;
   } else {
@@ -758,9 +821,11 @@ function render() {
   renderEntry();
 }
 
-function renderChoices(box, values, current, label, onPick) {
+function renderChoices(box, values, current, label, onPick, onOther) {
   box.textContent = '';
-  for (const v of values) {
+  // A typed value that is not one of the choices shows as its own chip.
+  const shown = onOther && !values.includes(current) ? [...values, current] : values;
+  for (const v of shown) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'chip' + (v === current ? ' on' : '');
@@ -768,6 +833,101 @@ function renderChoices(box, values, current, label, onPick) {
     b.addEventListener('click', () => onPick(v));
     box.append(b);
   }
+  if (onOther) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip other';
+    b.textContent = 'Autre…';
+    b.addEventListener('click', onOther);
+    box.append(b);
+  }
+}
+
+/* A number typed on a keypad like the game's (phone or computer layout),
+   in a sheet over the page. Resolves to the number, or null if cancelled. */
+function askNumber({ title, unit = '', decimals = 0, value = null, max = 99999 }) {
+  return new Promise((resolve) => {
+    let text = '';
+    const overlay = document.createElement('div');
+    overlay.className = 'stats-overlay num-overlay';
+    const sheet = document.createElement('div');
+    sheet.className = 'stats-sheet num-sheet';
+    sheet.setAttribute('role', 'dialog');
+    sheet.setAttribute('aria-label', title);
+    const h = document.createElement('h2');
+    h.textContent = title;
+    const display = document.createElement('div');
+    display.className = 'num-display';
+    const hint = document.createElement('div');
+    hint.className = 'stats-note';
+    hint.textContent = value ? `Actuellement : ${value.toLocaleString('fr-FR', { maximumFractionDigits: decimals })} ${unit}` : '';
+    const pad = document.createElement('div');
+    pad.className = 'keypad';
+    const keys = ['1', '2', '3', 'back', '4', '5', '6', decimals ? ',' : 'clear', '7', '8', '9', '0', 'cancel', 'ok'];
+    const labels = { back: '⌫', clear: 'C', cancel: 'Annuler', ok: 'Valider' };
+    for (const k of keys) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.k = k;
+      b.textContent = labels[k] || k;
+      if (['back', 'clear', ',', 'cancel'].includes(k)) b.className = 'fn';
+      if (k === 'cancel') b.classList.add('span2', 'word');
+      if (k === 'ok') b.className = 'ok';
+      pad.append(b);
+    }
+    sheet.append(pad);
+    applyKeypadLayout(sheet);
+    sheet.prepend(h, display, hint);
+    const num = () => (text === '' ? null : parseFloat(text.replace(',', '.')));
+    const show = () => {
+      display.textContent = `${text || '0'} ${unit}`;
+      display.classList.toggle('empty', !text);
+    };
+    const finish = (v) => {
+      overlay.remove();
+      document.removeEventListener('keydown', onKey, true);
+      resolve(v);
+    };
+    const key = (k) => {
+      if (k === 'cancel') return finish(null);
+      if (k === 'ok') {
+        const v = num();
+        if (v == null || v <= 0) { toast('Tape une valeur'); return; }
+        if (v > max) { toast(`${fmt(max)} au maximum`); return; }
+        return finish(v);
+      }
+      sfx.key();
+      if (k === 'back') text = text.slice(0, -1);
+      else if (k === 'clear') text = '';
+      else if (k === ',') { if (!text.includes(',')) text = (text || '0') + ','; }
+      else {
+        const [, dec] = text.split(',');
+        if (dec != null && dec.length >= decimals) return;
+        if (text.replace(',', '').length >= 7) return;
+        text = text === '0' ? k : text + k;
+      }
+      show();
+    };
+    pad.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-k]');
+      if (b) key(b.dataset.k);
+    });
+    const onKey = (e) => {
+      if (/^[0-9]$/.test(e.key)) key(e.key);
+      else if (e.key === ',' || e.key === '.') { if (decimals) key(','); }
+      else if (e.key === 'Backspace') key('back');
+      else if (e.key === 'Enter') key('ok');
+      else if (e.key === 'Escape') key('cancel');
+      else return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    document.addEventListener('keydown', onKey, true);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) finish(null); });
+    overlay.append(sheet);
+    document.body.append(overlay);
+    show();
+  });
 }
 
 function renderList() {
@@ -844,7 +1004,7 @@ function renderList() {
       box.textContent = selected ? '🏆' : '';
     } else if (p.id === state.selectedId) {
       box.classList.add('caret');
-      box.textContent = state.input ? fmt(inputValue()) : '';
+      box.textContent = state.mode === 'bank' ? `🏦 ${fmt(bankChips())}` : state.input ? fmt(inputValue()) : '';
     } else {
       box.textContent = '';
     }
@@ -886,9 +1046,13 @@ function renderEntry() {
   $('#redoBtn').hidden = !state.redo.length;
   potBtn.classList.toggle('on', state.mode === 'win');
   potBtn.textContent = state.mode === 'win' ? 'Retour' : `🏆 ${fmt(state.pot)}`;
-  potBtn.disabled = state.mode !== 'win' && !state.pot;
-  $('#buyBtn').disabled = !p || state.mode === 'win';
-  for (const k of ['fold', 'allin']) $(`#keypad [data-k="${k}"]`).disabled = state.mode === 'win' || !p || p.folded;
+  potBtn.disabled = state.mode === 'bank' || (state.mode !== 'win' && !state.pot);
+  const buyBtn = $('#buyBtn');
+  buyBtn.disabled = !p || state.mode === 'win';
+  buyBtn.classList.toggle('on', state.mode === 'bank');
+  buyBtn.textContent = state.mode === 'bank' ? 'Retour' : '🏦 Banque';
+  for (const k of ['fold', 'allin']) $(`#keypad [data-k="${k}"]`).disabled = state.mode !== 'bet' || !p || p.folded;
+  renderBankQuick();
   if (!p) {
     $('#entryDot').style.background = '';
     $('#entryName').textContent = `Main ${state.hand}`;
@@ -914,6 +1078,15 @@ function renderEntry() {
     return;
   }
   $('#entryDot').style.background = p.color;
+  if (state.mode === 'bank') {
+    const chips = bankChips();
+    $('#entryName').textContent = `🏦 Banque · ${p.name} achète (déjà ${fmt(p.bought)})`;
+    $('#entryCalc').textContent = state.bankUnit === 'eur' && state.input
+      ? `${fmt(v)} € → ${plural(chips, 'jeton')}`
+      : `${plural(chips, 'jeton')}${state.chipValue ? ` = ${money(chips)}` : ''}`;
+    ok.textContent = `Acheter ${fmt(chips)}`;
+    return;
+  }
   const call = toCall(p);
   const head = `Main ${state.hand} · ${STREETS[state.street] || 'Abattage'} · ${p.name}`;
   if (p.folded) {
@@ -940,7 +1113,7 @@ $('#keypad').addEventListener('click', (e) => {
   if (b && !b.disabled) press(b.dataset.k);
 });
 $('#redoBtn').addEventListener('click', () => { redo(); save(); render(); });
-$('#buyBtn').addEventListener('click', buyIn);
+$('#buyBtn').addEventListener('click', toggleBank);
 $('#potBtn').addEventListener('click', togglePotMode);
 $('#editBtn').addEventListener('click', () => setEditing(!editing));
 $('#doneBtn').addEventListener('click', () => setEditing(false));

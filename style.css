@@ -942,3 +942,18 @@ details[open] .past-game-chevron { transform: rotate(90deg); }
 .side-pots-rule { color: var(--muted); }
 /* Long messages (side pot rule) wrap instead of leaving the screen. */
 .toast { white-space: normal; max-width: calc(100% - 32px); width: max-content; text-align: center; }
+
+/* ---- Poker: bank and typed settings ---- */
+.bank-quick { padding: 0 2px 8px; }
+.bank-quick .chip { padding: 8px 10px; }
+.bank-mode .player.selected { border-color: var(--accent); }
+.chip.other { color: var(--accent); }
+.num-sheet { display: flex; flex-direction: column; gap: 10px; }
+.num-sheet h2 { margin: 0; font-size: 1.15rem; }
+.num-display {
+  font-size: 2rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums;
+  padding: 10px 14px; border-radius: 12px; background: var(--surface); box-shadow: var(--shadow);
+}
+.num-display.empty { color: var(--muted); }
+.num-sheet .stats-note:empty { display: none; }
+.num-sheet .keypad button.ok { grid-column: span 2; }

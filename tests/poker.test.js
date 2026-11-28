@@ -34,7 +34,7 @@ const ROSTER = [
 
 /* A table: `players` ids seated in order (Alice deals the first hand),
    `blinds` e.g. '1/2', `stacks` to give someone fewer chips. */
-async function table(browser, base, { players = ['a', 'b', 'c'], blinds = null, stacks = {} } = {}) {
+async function table(browser, base, { players = ['a', 'b', 'c'], blinds = null, stacks = {}, value = null } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 412, height: 780 }, isMobile: true, hasTouch: true });
   const pg = await ctx.newPage();
   const errors = [];
@@ -46,6 +46,7 @@ async function table(browser, base, { players = ['a', 'b', 'c'], blinds = null, 
   await pg.click('#editBtn');
   for (const id of players.slice(2)) await pg.click(`.roster-chip:has-text("${ROSTER.find((r) => r.id === id).name}")`);
   if (blinds) await pg.click(`#blindChoices .chip:has-text("${blinds}")`);
+  if (value) await pg.click(`#valueChoices .chip:has-text("${value}")`);
   if (Object.keys(stacks).length) {
     // Fewer chips for some players, as if they had bought less.
     await pg.click('#doneBtn');
@@ -135,8 +136,8 @@ test('mise non suivie (les autres se couchent) : pas de pot annexe', async (t) =
 
 test('recave pendant la main : pas de pot annexe', async (t) => {
   await t.keys('10'); await t.ok(); // b
-  await t.tap('a'); await t.pg.click('#buyBtn');
-  await t.tap('c'); await t.ok(); await t.ok(); // c, a suivent
+  await t.pg.click('#buyBtn'); await t.tap('a'); await t.ok(); // Alice achète une cave
+  await t.ok(); await t.ok(); // c, a suivent
   assert.strictEqual((await t.pots()).length, 1);
   assert.strictEqual(await t.banner(), null);
 });
@@ -181,6 +182,19 @@ test('tapis plus gros que les autres : le surplus revient', async (t) => {
   const end = await t.state();
   assert.deepStrictEqual(end.players.map((p) => p.stack), [50, 30, 40]);
 }, { stacks: { c: 20 } });
+
+test('banque : achat d’une cave, de 2 caves et en euros', async (t) => {
+  await t.pg.click('#buyBtn'); await t.tap('b'); await t.ok();               // 1 cave
+  await t.pg.click('#buyBtn'); await t.tap('c');
+  await t.pg.click('#bankQuick .chip:has-text("2 caves")'); await t.ok();   // 2 caves
+  await t.pg.click('#buyBtn'); await t.tap('a');
+  await t.pg.click('#bankQuick .chip:has-text("Taper en €")');
+  await t.keys('3'); await t.ok();                                          // 3 € à 0,10 €
+  const s = await t.state();
+  assert.deepStrictEqual(s.players.map((p) => p.bought), [80, 100, 150]);
+  assert.strictEqual(s.mode, 'bet');
+  assert.strictEqual(await t.total(), 330);
+}, { value: '0,10' });
 
 (async () => {
   const server = await serve();

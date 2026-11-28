@@ -54,7 +54,9 @@ Une banque de jetons, tous de même valeur : l'app ne connaît ni les cartes ni 
 règles, elle tient seulement les comptes.
 
 - Menu *Joueurs* : **cave** de départ (10 à 200 jetons) et, si on joue de l'argent,
-  **valeur d'un jeton** (de 0,01 € à 1 €). Changer la cave avant la première mise
+  **valeur d'un jeton** (de 0,01 € à 1 €) ; « Autre… » permet de taper n'importe
+  quelle cave ou valeur (0,02 €, 0,25 €…) sur un pavé numérique qui suit le réglage
+  téléphone / ordinateur. Changer la cave avant la première mise
   redonne à chacun le nouveau montant. **Blindes** au choix (aucune, 1/2, 2/4, 5/10,
   10/20), posées toutes seules à chaque main.
 - Chaque joueur a son **tapis** (jetons devant lui) et, sous son nom, son **bilan**
@@ -86,7 +88,10 @@ règles, elle tient seulement les comptes.
   premier joueur après le donneur. Après la river (ou quand plus personne ne peut
   miser), trois bips annoncent l'**abattage** et le choix du gagnant du pot s'ouvre.
   L'étape en cours s'affiche au-dessus du pavé.
-- **+ Recave** : le joueur sélectionné rachète une cave (ou le montant tapé).
+- **🏦 Banque** : on touche le joueur qui achète, puis une bulle (½ cave, 1 cave,
+  2 caves, 3 caves) ou un nombre de jetons tapé au pavé ; avec une valeur de jeton,
+  « Taper en € » permet d'acheter pour un montant (10 € → 100 jetons à 0,10 €).
+  Le prix s'affiche avant de valider « Acheter ».
 - `↶` / `↷` annulent et rétablissent chaque action.
 - **🏦 Comptes de la banque** : d'abord les **remboursements**, comme dans Tricount :
   le solde de chacun (barre verte s'il récupère de l'argent, rouge s'il en doit), puis
