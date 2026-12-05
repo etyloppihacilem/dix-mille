@@ -934,12 +934,21 @@ details[open] .past-game-chevron { transform: rotate(90deg); }
 .pot-mode .player.out-of-pot { opacity: .35; }
 .pot-mode .player.out-of-pot .add-box { visibility: hidden; }
 .side-pots {
-  margin: 0 2px 6px; padding: 6px 10px; border-radius: 10px;
+  display: flex; flex-direction: column; gap: 2px;
+  margin: 0 2px 6px; padding: 4px; border-radius: 10px;
   background: color-mix(in srgb, var(--win) 16%, var(--surface));
   font-size: .8rem; line-height: 1.3; font-variant-numeric: tabular-nums;
 }
-.side-pots-list { font-weight: 700; }
-.side-pots-rule { color: var(--muted); }
+.side-pot { display: grid; grid-template-columns: 18px 1fr auto; gap: 6px; align-items: baseline; padding: 3px 6px; border-radius: 7px; }
+.side-pot-step { text-align: center; color: var(--muted); }
+.side-pot-amount { font-weight: 700; }
+.side-pot.done { color: var(--muted); }
+.side-pot.done b, .side-pot.done .side-pot-amount { font-weight: 600; }
+.side-pot.cur { background: var(--surface); box-shadow: inset 0 0 0 2px var(--win); }
+.side-pot.cur .side-pot-step { color: inherit; }
+.side-pots-rule { color: var(--muted); padding: 1px 6px 2px; }
+/* Short screens: the pots already given make way for the players. */
+@media (max-height: 560px) { .side-pot.done { display: none; } }
 /* Long messages (side pot rule) wrap instead of leaving the screen. */
 .toast { white-space: normal; max-width: calc(100% - 32px); width: max-content; text-align: center; }
 

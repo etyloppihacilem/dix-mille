@@ -39,7 +39,8 @@ async function table(browser, base, { players = ['a', 'b', 'c'], blinds = null, 
   const pg = await ctx.newPage();
   const errors = [];
   pg.on('pageerror', (e) => errors.push(e.message));
-  pg.on('dialog', (d) => d.accept());
+  const dialogs = [];
+  pg.on('dialog', (d) => { dialogs.push(d.message()); d.accept(); });
   await pg.goto(`${base}/poker.html`);
   await pg.evaluate((r) => { localStorage.clear(); localStorage.setItem('roster-v1', JSON.stringify(r)); }, ROSTER);
   await pg.reload();
@@ -66,7 +67,7 @@ async function table(browser, base, { players = ['a', 'b', 'c'], blinds = null, 
     window.toast = (m, ms) => { window.toasts.push(m); return show(m, ms); };
   });
   const t = {
-    pg, errors,
+    pg, errors, dialogs,
     keys: async (s) => { for (const c of s) await pg.click(`#keypad [data-k="${c}"]`); },
     ok: () => pg.click('#okBtn'),
     fold: () => pg.click('#keypad [data-k="fold"]'),
@@ -159,7 +160,7 @@ test('tapis court suivi par deux joueurs : pot principal + annexe', async (t) =>
   assert.strictEqual(await t.banner(), null, 'personne n’a encore suivi au-delà du tapis');
   await t.ok();                      // a suit 40
   assert.deepStrictEqual(await t.pots(), [[60, 'abc'], [40, 'ab']]);
-  assert.match(await t.banner(), /Principal 60 · Annexe 40 \(Alice et Bob\)/);
+  assert.match(await t.banner(), /1Annexe · Alice ou Bob40.*2Principal · tout le monde60/);
   assert.match((await t.sideToasts()).join(), /Chloé \(tapis 20\)/);
 }, { stacks: { c: 20 } });
 
@@ -182,6 +183,52 @@ test('tapis plus gros que les autres : le surplus revient', async (t) => {
   const end = await t.state();
   assert.deepStrictEqual(end.players.map((p) => p.stack), [50, 30, 40]);
 }, { stacks: { c: 20 } });
+
+test('trois pots : les annexes d’abord, le principal en dernier', async (t) => {
+  // D a, parole à b
+  await t.keys('100'); await t.ok();  // b mise 100
+  await t.allin(); await t.ok();      // c tapis 50
+  await t.allin(); await t.ok();      // d tapis 20
+  await t.ok();                       // a suit 100
+  const s = await t.state();
+  assert.strictEqual(s.mode, 'win', 'abattage');
+  assert.deepStrictEqual(await t.pots(), [[80, 'abcd'], [90, 'abc'], [100, 'ab']]);
+  assert.match(await t.pg.textContent('#entryName'), /Qui gagne l’annexe 2 \?/);
+  assert.match(await t.pg.textContent('.side-pot.cur'), /Annexe 2 · Alice ou Bob100/);
+  await t.tap('c');                   // pas dans l’annexe 2
+  assert.deepStrictEqual((await t.state()).winners, []);
+  await t.tap('b'); await t.ok();     // annexe 2 → Bob
+  assert.match(await t.pg.textContent('.side-pot.done'), /gagné par Bob/);
+  assert.match(await t.pg.textContent('.side-pot.cur'), /Annexe 1 · Alice, Bob ou Chloé90/);
+  await t.tap('c'); await t.ok();     // annexe 1 → Chloé
+  assert.match(await t.pg.textContent('.side-pot.cur'), /Principal · tout le monde80/);
+  assert.match(await t.pg.textContent('#entryName'), /Qui gagne le principal \?/);
+  await t.tap('d'); await t.ok();     // principal → David
+  const end = await t.state();
+  assert.deepStrictEqual(end.players.map((p) => p.stack), [0, 100, 90, 80]);
+  assert.strictEqual(end.pot, 0);
+  assert.strictEqual(end.hand, 2);
+}, { players: ['a', 'b', 'c', 'd'], stacks: { a: 100, b: 100, c: 50, d: 20 } });
+
+test('terminer la partie : chacun récupère sa blinde', async (t) => {
+  await t.pg.click('#editBtn');
+  await t.pg.click('#endBtn');
+  const s = await t.state();
+  assert.strictEqual(s.pot, 0);
+  assert.deepStrictEqual(s.players.map((p) => p.stack), [s.buyin, s.buyin, s.buyin]);
+  assert.ok(s.finished);
+  assert.ok(!t.dialogs.length, 'pas de confirmation');
+}, { blinds: '1/2' });
+
+test('terminer en pleine main : confirmation, puis chacun récupère sa mise', async (t) => {
+  await t.keys('10'); await t.ok();   // a relance à 10
+  await t.pg.click('#editBtn');
+  await t.pg.click('#endBtn');
+  const s = await t.state();
+  assert.strictEqual(s.pot, 0);
+  assert.deepStrictEqual(s.players.map((p) => p.stack), [s.buyin, s.buyin, s.buyin]);
+  assert.match(t.dialogs.join(), /chacun récupère sa mise/);
+}, { blinds: '1/2' });
 
 test('banque : achat d’une cave, de 2 caves et en euros', async (t) => {
   await t.pg.click('#buyBtn'); await t.tap('b'); await t.ok();               // 1 cave
