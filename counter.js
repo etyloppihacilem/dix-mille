@@ -1,7 +1,7 @@
 'use strict';
 
 /* Running-total score sheet (dix-mille, fléchettes). Configured by window.GAME:
-   storageKey, target (winning score), targetChoices (optional list the
+   storageKey, ranks (live standing shown on each player), target (winning score), targetChoices (optional list the
    players can pick from), defaultName, maxDigits, countdown.
    With countdown, `target` is the starting score and each volley is taken
    off it: the first to land exactly on 0 wins, going below 0 is a bust. */
@@ -14,6 +14,7 @@ const GAME = {
   maxDigits: 6,
   countdown: false,
   maxVolley: 180,
+  ranks: false,
   ...window.GAME,
 };
 const CD = GAME.countdown;
@@ -55,6 +56,9 @@ const startScore = () => (CD ? target() : 0);
 const hasWon = (p) => (CD ? p.score === 0 : p.score >= target());
 // Best score so far: the highest one, or the lowest remaining in countdown.
 const leadScore = () => (CD ? Math.min(...state.players.map((p) => p.score)) : Math.max(...state.players.map((p) => p.score)));
+
+// Live standing: players level on points share the same place (1, 1, 3).
+const rankOf = (p) => 1 + state.players.filter((o) => (CD ? o.score < p.score : o.score > p.score)).length;
 
 function save() {
   const { input, negative, ...rest } = state;
@@ -505,6 +509,16 @@ function renderList() {
 
     const dot = document.createElement('span');
     dot.className = 'dot';
+    if (GAME.ranks) {
+      dot.classList.add('rank');
+      if (someonePlayed) {
+        const r = rankOf(p);
+        const sup = document.createElement('sup');
+        sup.textContent = r === 1 ? 'er' : 'e';
+        dot.append(String(r), sup);
+        dot.style.color = inkOn(p.color);
+      }
+    }
     const name = document.createElement('div');
     name.className = 'name';
     name.textContent = (p.score === best && someonePlayed ? '👑 ' : '') + p.name;

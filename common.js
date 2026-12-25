@@ -5,7 +5,7 @@
 
 // Shown on the home page, to check that a phone runs the latest version
 // (bumped with the service worker cache name).
-const APP_VERSION = 44;
+const APP_VERSION = 45;
 
 const COLORS = [
   '#e53935', '#fb8c00', '#fdd835', '#43a047', '#00897b',
@@ -36,6 +36,15 @@ function saveJSON(key, value) {
 function freeColor(players) {
   const used = new Set(players.map((p) => p.color));
   return COLORS.find((c) => !used.has(c)) || COLORS[players.length % COLORS.length];
+}
+
+// Black or white, whichever reads best on a player's color (#rrggbb).
+function inkOn(color) {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(color.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? '#000' : '#fff';
 }
 
 /* ---------- Toast ---------- */

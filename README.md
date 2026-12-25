@@ -6,6 +6,9 @@ La page d'accueil propose les jeux suivants :
 ## Dix-mille (`dix-mille.html`)
 
 - Liste des joueurs en haut : prénom, couleur, score total et dernier ajout.
+- Classement en direct : la place de chacun (1er, 2e, 3e…) s'affiche dans sa pastille de couleur
+  et suit chaque validation, annulation ou correction ; 👑 marque le premier, les ex æquo partagent
+  la même place, et la liste reste dans l'ordre du tour.
 - Pavé numérique toujours affiché en bas : on tape la valeur, **Valider** l'ajoute
   au score et passe automatiquement au joueur suivant (valider à vide = 0, tour raté).
 - Toucher un joueur le sélectionne (la rotation reprend à partir de lui).
