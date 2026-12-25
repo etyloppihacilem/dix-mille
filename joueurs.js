@@ -93,9 +93,10 @@ function renderGameFilter(box) {
   pick('all', 'Tous les jeux');
   for (const [k, info] of kinds) pick(k, GAMES[k] ? `${info.icon} ${info.name}` : info.name);
   box.append(row);
-  // Keep the selected game in view in the scrolling row.
+  // Keep the selected game in view in the scrolling row. Only the row moves:
+  // scrollIntoView would also bring the whole page back up to it.
   const on = row.querySelector('.on');
-  if (on) requestAnimationFrame(() => on.scrollIntoView({ block: 'nearest', inline: 'center' }));
+  if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
 }
 
 function when(ts) {
@@ -116,7 +117,22 @@ function section(title) {
 
 /* ---------- Statistics ---------- */
 
-function renderStats() {
+// Redraws the statistics without moving the page (emptying the box shortens
+// it for a moment, which can pull the scroll up).
+// `minGames`: how many games of the list stay unfolded.
+function renderStats(minGames = 0) {
+  const page = document.body;
+  const top = page.scrollTop;
+  const below = $('#globalStats').nextElementSibling;
+  const y = below.getBoundingClientRect().top;
+  drawStats(minGames);
+  page.scrollTop = top;
+  // Looking at the sections under the statistics: these are what must not
+  // move, even if the statistics above got shorter or longer.
+  if (top && y < window.innerHeight) page.scrollTop += below.getBoundingClientRect().top - y;
+}
+
+function drawStats(minGames) {
   const box = $('#globalStats');
   box.textContent = '';
 
@@ -340,7 +356,7 @@ function renderStats() {
   };
   more.addEventListener('click', page);
   recent.append(more);
-  page();
+  do page(); while (shown < Math.min(minGames, newest.length));
   box.append(recent);
 }
 
@@ -655,7 +671,7 @@ function gameRow(g) {
   del.addEventListener('click', () => {
     if (!confirm('Retirer cette partie des statistiques ?')) return;
     unrecordGame(g.gameId);
-    renderStats();
+    renderStats(document.querySelectorAll('#globalStats .past-game').length);
   });
   actions.append(stats, del);
   body.append(actions);
@@ -771,6 +787,29 @@ function openRecordStats(g) {
 
 /* ---------- Roster ---------- */
 
+// The players are managed in a window over the page; the statistics behind
+// it are redrawn once, when it closes. The QR code of a player opens above
+// it, and closing that one comes back here.
+function openRoster() {
+  renderRoster();
+  $('#rosterOverlay').hidden = false;
+  $('#rosterClose').focus({ preventScroll: true });
+}
+
+function closeRoster() {
+  leaveEditor();
+  $('#rosterOverlay').hidden = true;
+  renderStats();
+}
+
+// Keyboard shown: the list gets shorter, keep the name being typed in view.
+function keepNameVisible() {
+  const input = document.activeElement;
+  if (input && input.matches('#players .name-input')) input.scrollIntoView({ block: 'nearest' });
+}
+window.addEventListener('resize', keepNameVisible);
+if (window.visualViewport) window.visualViewport.addEventListener('resize', keepNameVisible);
+
 function renderRoster() {
   renderPlayerEditor($('#players'), roster, {
     onChange: saveRoster,
@@ -778,9 +817,8 @@ function renderRoster() {
       roster = roster.filter((p) => p.id !== id);
       saveRoster();
       renderRoster();
-      renderStats();
     },
-    rerender: () => { renderRoster(); renderStats(); },
+    rerender: renderRoster,
     removeText: (p) => `Supprimer ${p.name} de la liste des joueurs ? Ses parties restent dans l’historique.`,
     extra: (p) => {
       const box = el('div', 'roster-extra');
@@ -792,7 +830,6 @@ function renderRoster() {
         if (p.guest) delete p.guest; else p.guest = true;
         saveRoster();
         renderRoster();
-        renderStats();
       });
       const qr = el('button', 'mini-btn', 'QR');
       qr.type = 'button';
@@ -1010,7 +1047,10 @@ $('#newPlayerBtn').addEventListener('click', () => {
   focusName(p.id);
 });
 $('#newGuestBtn').addEventListener('click', () => {
-  if (newGuest()) { renderRoster(); renderStats(); }
+  const p = newGuest();
+  if (!p) return;
+  renderRoster();
+  $(`.player[data-id="${p.id}"]`).scrollIntoView({ block: 'nearest' });
 });
 $('#scanBtn').addEventListener('click', openScanner);
 $('#qrAllBtn').addEventListener('click', () => {
@@ -1023,9 +1063,14 @@ $('#importFile').addEventListener('change', (e) => {
   if (e.target.files[0]) importBackup(e.target.files[0]);
   e.target.value = '';
 });
-// Names typed in the roster show up in the statistics once editing is done.
-$('#players').addEventListener('focusout', () => renderStats());
+$('#managePill').addEventListener('click', openRoster);
+$('#manageBtn').addEventListener('click', openRoster);
+$('#rosterClose').addEventListener('click', closeRoster);
+$('#rosterOverlay').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeRoster(); });
+// Capture: runs before closeStats (stats.js), so Échap closes one window at a time.
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('#rosterOverlay').hidden && !$('#statsOverlay')) closeRoster();
+}, true);
 
-renderRoster();
 renderStats();
 initChrome();

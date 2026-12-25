@@ -118,8 +118,8 @@ nom de jeu dans le détail par jeu.
 
 ## Joueurs & statistiques globales (`joueurs.html`)
 
-- Les joueurs sont communs à tous les jeux : nom, couleur et ordre se règlent sur
-  cette page (ou dans le menu *Joueurs* d'un jeu, qui les met à jour partout).
+- Les joueurs sont communs à tous les jeux : nom, couleur et ordre se règlent
+  dans la fenêtre **Gérer les joueurs** (bouton « Gérer » en haut de la page, ou dans le menu *Joueurs* d'un jeu, qui les met à jour partout).
   Dans un jeu, on ajoute un joueur de la liste d'un toucher, ou on en crée un nouveau.
 - À la scoppa, une équipe est composée de joueurs de la liste : son nom suit ses
   membres (« Alice & Bob ») et la victoire compte pour chacun.
@@ -147,14 +147,14 @@ nom de jeu dans le détail par jeu.
 - **Graphiques** : victoires cumulées, indice de chacun au fil des parties (ligne de la
   moyenne), activité (parties par jour, semaine ou mois), parties par jeu, et tableau
   des duels (victoires–défaites de chaque joueur face à chaque autre).
-- **Invités** (« + Invité » dans un jeu ou sur cette page, ou bouton « Invité » d'un
+- **Invités** (« + Invité » dans un jeu ou dans « Gérer les joueurs », ou bouton « Invité » d'un
   joueur) : ils jouent normalement mais ne comptent pas dans les statistiques globales.
 - **Poker** : un tableau dédié (aussi avec le filtre ♣ Poker) donne pour chaque joueur
   son bilan cumulé en jetons et en euros, ses parties, le nombre de fois où il a fini
   meilleur bilan, son bilan moyen, sa meilleure et sa pire partie, ses recaves et son
   plus gros pot ; les records ajoutent le plus gros gain en une partie et le plus
   gros pot remporté. Au poker, la victoire d'une partie revient au meilleur bilan.
-- **Partage entre téléphones** : bouton « QR » d'un joueur, ou « QR de synchronisation globale » (tous les joueurs et tout l'historique),
+- **Partage entre téléphones** : bouton « QR » d'un joueur (dans « Gérer les joueurs »), ou « QR de synchronisation globale » (tous les joueurs et tout l'historique),
   puis « 📷 Scanner un QR code » sur l'autre téléphone. Le joueur y arrive **avec toutes
   ses parties terminées** ; les parties déjà présentes sont reconnues et ignorées, donc
   relire un QR code ne crée jamais de doublon. Un joueur du même nom y devient le même

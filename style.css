@@ -775,6 +775,12 @@ body.home { overflow-y: auto; }
 .past-game-title { font-size: .78rem; color: var(--muted); font-weight: 600; }
 .past-game-scores { font-size: .9rem; }
 .roster-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+/* Players window: only the list scrolls, and the window stays within the
+   part of the screen left by the keyboard. */
+.roster-overlay { top: var(--app-top, 0px); bottom: auto; height: var(--app-height, 100dvh); }
+.roster-sheet { display: flex; flex-direction: column; overflow: hidden; }
+.roster-sheet .stats-head, .roster-sheet .btn-row { flex: none; }
+.roster-sheet .roster-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 10px -6px; padding: 2px 6px; }
 
 /* ---- Guests, sharing, backup ---- */
 .roster-chip.guest { border: 1px dashed var(--muted); font-style: italic; }

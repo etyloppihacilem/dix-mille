@@ -32,6 +32,7 @@
       <h1>Joueurs &amp; statistiques</h1>
     </div>
     <div class="topbar-actions">
+      <button id="managePill" class="pill-btn" type="button" aria-haspopup="dialog" aria-label="Gérer les joueurs">Gérer</button>
       <button id="fsBtn" class="icon-btn" type="button" title="Plein écran" aria-label="Plein écran">⛶</button>
     </div>
   </header>
@@ -40,18 +41,16 @@
     <div id="globalStats"></div>
 
     <section class="g-section">
-      <h2>Gérer les joueurs</h2>
+      <h2>Joueurs</h2>
       <p class="stats-note">Les mêmes joueurs servent pour tous les jeux : nom, couleur et ordre se règlent ici.</p>
-      <div id="players" class="roster-list"></div>
       <div class="btn-row">
-        <button id="newPlayerBtn" class="wide-btn" type="button">+ Nouveau joueur</button>
-        <button id="newGuestBtn" class="wide-btn" type="button">+ Invité</button>
+        <button id="manageBtn" class="wide-btn" type="button" aria-haspopup="dialog">Gérer les joueurs…</button>
       </div>
     </section>
 
     <section class="g-section">
       <h2>Partager entre téléphones</h2>
-      <p class="stats-note">Le bouton QR d’un joueur l’envoie avec toutes ses parties terminées ; la synchronisation globale envoie tous les joueurs et tout l’historique. Si ça ne tient pas dans un QR code, une série défile toute seule : scanne-la depuis l’autre téléphone, les parties déjà présentes n’y sont pas dupliquées.</p>
+      <p class="stats-note">Le bouton QR d’un joueur (dans « Gérer les joueurs ») l’envoie avec toutes ses parties terminées ; la synchronisation globale envoie tous les joueurs et tout l’historique. Si ça ne tient pas dans un QR code, une série défile toute seule : scanne-la depuis l’autre téléphone, les parties déjà présentes n’y sont pas dupliquées.</p>
       <div class="btn-row">
         <button id="scanBtn" class="wide-btn primary" type="button">📷 Scanner un QR code</button>
         <button id="qrAllBtn" class="wide-btn" type="button">QR de synchronisation globale</button>
@@ -68,6 +67,20 @@
       <input id="importFile" type="file" accept="application/json,.json" hidden>
     </section>
   </main>
+
+  <div id="rosterOverlay" class="stats-overlay roster-overlay" hidden>
+    <div class="stats-sheet roster-sheet" role="dialog" aria-modal="true" aria-labelledby="rosterTitle">
+      <div class="stats-head">
+        <h2 id="rosterTitle">Gérer les joueurs</h2>
+        <button id="rosterClose" class="icon-btn" type="button" aria-label="Fermer">✕</button>
+      </div>
+      <div id="players" class="roster-list"></div>
+      <div class="btn-row">
+        <button id="newPlayerBtn" class="wide-btn" type="button">+ Nouveau joueur</button>
+        <button id="newGuestBtn" class="wide-btn" type="button">+ Invité</button>
+      </div>
+    </div>
+  </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 

@@ -5,7 +5,7 @@
 
 // Shown on the home page, to check that a phone runs the latest version
 // (bumped with the service worker cache name).
-const APP_VERSION = 45;
+const APP_VERSION = 46;
 
 const COLORS = [
   '#e53935', '#fb8c00', '#fdd835', '#43a047', '#00897b',
@@ -293,6 +293,7 @@ function makeHandle(row, listEl, onDone) {
 // returns an element added before the delete button.
 let paletteFor = null;
 function renderPlayerEditor(listEl, players, opts) {
+  const top = listEl.scrollTop; // redrawing must not move the list
   listEl.textContent = '';
   const redraw = () => renderPlayerEditor(listEl, players, opts);
   for (const p of players) {
@@ -354,6 +355,9 @@ function renderPlayerEditor(listEl, players, opts) {
       listEl.append(pal);
     }
   }
+  listEl.scrollTop = top;
+  const pal = listEl.querySelector('.palette');
+  if (pal) pal.scrollIntoView({ block: 'nearest' });
 }
 
 function focusName(id) {
@@ -377,12 +381,18 @@ function fitAppHeight() {
   if (window.visualViewport) sizes.push(window.visualViewport.height);
   const h = Math.min(...sizes.filter((x) => x > 0));
   if (Number.isFinite(h)) document.documentElement.style.setProperty('--app-height', `${Math.round(h)}px`);
+  // Shift of the visible part, when the keyboard makes the browser pan the page.
+  const top = window.visualViewport ? Math.round(window.visualViewport.offsetTop) : 0;
+  document.documentElement.style.setProperty('--app-top', `${top}px`);
 }
 fitAppHeight();
 window.addEventListener('resize', fitAppHeight);
 window.addEventListener('orientationchange', () => setTimeout(fitAppHeight, 300));
 window.addEventListener('pageshow', fitAppHeight);
-if (window.visualViewport) window.visualViewport.addEventListener('resize', fitAppHeight);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', fitAppHeight);
+  window.visualViewport.addEventListener('scroll', fitAppHeight);
+}
 
 /* ---------- Page setup ---------- */
 
