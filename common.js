@@ -5,7 +5,7 @@
 
 // Shown on the home page, to check that a phone runs the latest version
 // (bumped with the service worker cache name).
-const APP_VERSION = 46;
+const APP_VERSION = 47;
 
 const COLORS = [
   '#e53935', '#fb8c00', '#fdd835', '#43a047', '#00897b',
@@ -464,8 +464,48 @@ function applyKeypadLayout(root = document) {
   });
 }
 
+/* ---------- Back button ---------- */
+
+// What the phone's back button closes, bottom to top: the players / settings
+// mode of a game, then the windows over the page. Every window is a
+// .stats-overlay that closes when its backdrop is tapped.
+const openLayers = () => [
+  ...(document.body.classList.contains('editing') ? [$('#editBtn')] : []),
+  ...document.querySelectorAll('.stats-overlay:not([hidden])'),
+];
+
+/* Each open layer has its own history entry ({ layer: n }), so that going
+   back closes the top one instead of leaving the page. A layer closed on
+   screen takes its entry back, so that no extra press is needed later. */
+function initBackButton() {
+  // Removing entries ourselves, until the next popstate (and nothing is done
+  // before the page has loaded).
+  let leaving = true;
+  const depth = () => (history.state && history.state.layer) || 0;
+  const sync = () => {
+    if (leaving) return;
+    const open = openLayers().length;
+    for (let n = depth() + 1; n <= open; n++) history.pushState({ layer: n }, '');
+    if (depth() > open) {
+      leaving = true;
+      history.go(open - depth());
+    }
+  };
+  window.addEventListener('popstate', () => {
+    if (!leaving) openLayers().slice(depth()).reverse().forEach((layer) => layer.click());
+    leaving = false;
+    sync();
+  });
+  const watch = new MutationObserver(sync);
+  watch.observe(document.body, { childList: true, attributeFilter: ['class'] });
+  document.querySelectorAll('.stats-overlay').forEach((o) => watch.observe(o, { attributeFilter: ['hidden'] }));
+  // Page reloaded, or come back to, on the entry of a closed window.
+  window.addEventListener('pageshow', () => { leaving = false; sync(); });
+}
+
 function initChrome() {
   applyTheme();
+  initBackButton();
   applyKeypadLayout();
   initSoundBtn();
   initWakeLock();
