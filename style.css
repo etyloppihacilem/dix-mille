@@ -743,12 +743,12 @@ body.home { overflow-y: auto; }
 .g-section { margin-top: 18px; }
 .g-section h2 { font-size: 1rem; margin: 0 0 8px; }
 .period-tabs { margin-top: 4px; flex-wrap: nowrap; }
-.game-filter {
+.chip-row {
   flex-wrap: nowrap; overflow-x: auto; margin: 10px -16px 0; padding: 2px 16px 6px;
   scrollbar-width: none;
 }
-.game-filter::-webkit-scrollbar { display: none; }
-.game-filter .chip { flex: none; white-space: nowrap; }
+.chip-row::-webkit-scrollbar { display: none; }
+.chip-row .chip { flex: none; white-space: nowrap; }
 .period-tabs .chip { flex: 1 1 auto; min-width: 0; padding: 8px 6px; }
 .period-nav {
   display: flex; align-items: center; justify-content: space-between;
@@ -787,8 +787,14 @@ body.home { overflow-y: auto; }
 .roster-sheet .stats-head, .roster-sheet .btn-row { flex: none; }
 .roster-sheet .roster-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 10px -6px; padding: 2px 6px; }
 
-/* ---- Guests, sharing, backup ---- */
-.roster-chip.guest { border: 1px dashed var(--muted); font-style: italic; }
+/* ---- Sharing, backup ---- */
+.roster-picker .chip-row, #who .chip-row { flex: 0 0 100%; min-width: 0; margin: 0; padding: 2px 2px 6px; }
+.roster-sheet #groupTabs { flex: none; }
+.group-name { flex: none; width: 100%; padding: 10px 12px; border-radius: 10px; background: var(--surface); }
+.more-settings { margin-top: 12px; }
+.more-settings summary { color: var(--muted); font-size: .85rem; font-weight: 600; padding: 8px 0; cursor: pointer; }
+.more-settings .wide-btn { display: block; text-align: center; text-decoration: none; margin-top: 8px; }
+.more-settings .stats-note { font-weight: 400; }
 .roster-extra { display: flex; gap: 4px; flex: none; }
 .mini-btn {
   padding: 6px 8px; border-radius: 8px;

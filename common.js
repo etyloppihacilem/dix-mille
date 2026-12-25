@@ -5,7 +5,7 @@
 
 // Shown on the home page, to check that a phone runs the latest version
 // (bumped with the service worker cache name).
-const APP_VERSION = 48;
+const APP_VERSION = 49;
 
 const COLORS = [
   '#e53935', '#fb8c00', '#fdd835', '#43a047', '#00897b',
@@ -454,6 +454,22 @@ function applyTheme() {
     m.media = t === 'auto' ? m.dataset.media : 'all';
     m.content = THEME_BG[t === 'auto' ? (/dark/.test(m.dataset.media) ? 'dark' : 'light') : t];
   });
+}
+
+/* ---------- Groups of players ---------- */
+
+// Off by default: nothing in the app then mentions groups (see roster.js).
+// Turning them off hides the groups without erasing them.
+const GROUPS_ON_KEY = 'groups-on';
+function groupsOn() {
+  try { return localStorage.getItem(GROUPS_ON_KEY) === '1'; } catch (e) { return false; }
+}
+
+function setGroupsOn(on) {
+  try {
+    if (on) localStorage.setItem(GROUPS_ON_KEY, '1');
+    else localStorage.removeItem(GROUPS_ON_KEY);
+  } catch (e) { /* ignore */ }
 }
 
 /* ---------- Keypad layout ---------- */

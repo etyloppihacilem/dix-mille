@@ -73,6 +73,16 @@
       <span>Affichage</span>
       <div id="themeChoice" class="chips"></div>
     </div>
+    <!-- Folded, so that groups stay out of sight for those who don't want them. -->
+    <details class="more-settings">
+      <summary>Plus de réglages</summary>
+      <div class="setting-row">
+        <span>Groupes de joueurs</span>
+        <div id="groupsChoice" class="chips"></div>
+        <p class="stats-note">Pour ranger les joueurs (Famille, Amis…), les ajouter d’un coup à une partie et voir un classement par groupe. Les désactiver les masque sans les effacer.</p>
+        <a id="groupsLink" class="wide-btn primary" href="joueurs.html#groupes">Gérer mes groupes</a>
+      </div>
+    </details>
   </section>
   <p id="appVersion" class="app-version"></p>
 
@@ -108,6 +118,20 @@
       }
     }
     renderThemeChoice();
+    function renderGroupsChoice() {
+      const box = document.getElementById('groupsChoice');
+      box.textContent = '';
+      for (const [on, label] of [[false, 'Désactivés'], [true, 'Activés']]) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip' + (groupsOn() === on ? ' on' : '');
+        b.textContent = label;
+        b.addEventListener('click', () => { setGroupsOn(on); renderGroupsChoice(); });
+        box.append(b);
+      }
+      document.getElementById('groupsLink').hidden = !groupsOn();
+    }
+    renderGroupsChoice();
   </script>
 </body>
 </html>

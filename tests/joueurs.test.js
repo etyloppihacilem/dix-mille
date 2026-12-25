@@ -75,7 +75,6 @@ const HISTORY = Array.from({ length: 60 }, (_, i) => {
     await inside(pg, '#rosterClose', 780);
     await inside(pg, '#newPlayerBtn', 780);
     await pg.fill(`${row('p0')} .name-input`, 'Alicia');
-    await pg.tap(`${row('p1')} .roster-extra .mini-btn`);
     near(await top(pg), y, 'scroll while editing');
     await pg.tap('#rosterClose');
     assert(await pg.locator('#rosterOverlay').isHidden());
@@ -93,8 +92,6 @@ const HISTORY = Array.from({ length: 60 }, (_, i) => {
     await pg.evaluate(() => { document.querySelector('#players').scrollTop = 1e4; });
     const y = await list();
     assert(y > 0);
-    await pg.tap(`${row('p10')} .roster-extra .mini-btn`);
-    near(await list(), y, 'guest');
     await pg.tap(`${row('p11')} button.dot`);
     await pg.waitForSelector('.palette');
     const [pal, box] = [await pg.locator('.palette').boundingBox(), await pg.locator('#players').boundingBox()];
@@ -116,12 +113,10 @@ const HISTORY = Array.from({ length: 60 }, (_, i) => {
     await pg.mouse.move(b.x + 10, b.y + b.height - 4, { steps: 5 });
     await pg.mouse.up();
     assert.deepEqual(await pg.evaluate(() => roster.slice(0, 2).map((p) => p.id)), ['p1', 'p0']);
-    await pg.tap('#newGuestBtn');
-    assert.equal(await pg.evaluate(() => roster.at(-1).name), 'Zoé');
     await pg.tap('#newPlayerBtn');
     assert.equal(await pg.evaluate(() => document.activeElement.value), await pg.evaluate(() => roster.at(-1).name));
     await pg.locator('.player').last().locator('.del-btn').tap();
-    assert.equal(await pg.evaluate(() => roster.length), 13);
+    assert.equal(await pg.evaluate(() => roster.length), 12);
     await pg.locator(`${row('p1')} .mini-btn`).last().tap();
     await pg.waitForSelector('.qr-box svg');
     await pg.keyboard.press('Escape');

@@ -96,14 +96,17 @@ function renderMode() {
 function renderPlayers() {
   const box = $('#who');
   box.textContent = '';
+  appendGroupFilter(box, renderPlayers);
+  const offered = filteredRoster();
   for (const p of roster) {
     const on = draft.players.includes(p.id);
+    if (!on && !offered.includes(p)) continue;
     const b = chip(p.name, on, () => {
       if (on) draft.players = draft.players.filter((id) => id !== p.id);
       else draft.players.push(p.id);
       saveDraft();
       render();
-    }, 'roster-chip' + (p.guest ? ' guest' : ''));
+    }, 'roster-chip');
     b.style.setProperty('--pc', p.color);
     box.append(b);
   }
@@ -118,7 +121,6 @@ function renderPlayers() {
     const name = prompt('Nom du nouveau joueur :');
     return name && name.trim() ? newRosterPlayer(name.trim()) : null;
   });
-  add('+ Invité', newGuest);
 }
 
 function renderResult() {

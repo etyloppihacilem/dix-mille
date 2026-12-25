@@ -147,8 +147,13 @@ nom de jeu dans le détail par jeu.
 - **Graphiques** : victoires cumulées, indice de chacun au fil des parties (ligne de la
   moyenne), activité (parties par jour, semaine ou mois), parties par jeu, et tableau
   des duels (victoires–défaites de chaque joueur face à chaque autre).
-- **Invités** (« + Invité » dans un jeu ou dans « Gérer les joueurs », ou bouton « Invité » d'un
-  joueur) : ils jouent normalement mais ne comptent pas dans les statistiques globales.
+- **Groupes** (facultatifs, désactivés et invisibles par défaut : accueil → Réglages →
+  « Plus de réglages ») : des groupes de joueurs (Famille, Amis…) composés dans « Gérer les
+  joueurs ». Un joueur peut être dans plusieurs groupes ou dans aucun. Chaque jeu filtre
+  alors les joueurs à ajouter par groupe, avec « + Tout le groupe », et les statistiques
+  proposent un classement par groupe : seuls ses membres sont classés, sur les parties
+  où au moins deux d'entre eux ont joué. Les désactiver les masque sans les effacer.
+  La synchronisation globale les transmet (masqués si l'autre téléphone ne les a pas activés).
 - **Poker** : un tableau dédié (aussi avec le filtre ♣ Poker) donne pour chaque joueur
   son bilan cumulé en jetons et en euros, ses parties, le nombre de fois où il a fini
   meilleur bilan, son bilan moyen, sa meilleure et sa pire partie, ses recaves et son
