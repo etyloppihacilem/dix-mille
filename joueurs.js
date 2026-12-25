@@ -802,14 +802,6 @@ function closeRoster() {
   renderStats();
 }
 
-// Keyboard shown: the list gets shorter, keep the name being typed in view.
-function keepNameVisible() {
-  const input = document.activeElement;
-  if (input && input.matches('#players .name-input')) input.scrollIntoView({ block: 'nearest' });
-}
-window.addEventListener('resize', keepNameVisible);
-if (window.visualViewport) window.visualViewport.addEventListener('resize', keepNameVisible);
-
 function renderRoster() {
   renderPlayerEditor($('#players'), roster, {
     onChange: saveRoster,

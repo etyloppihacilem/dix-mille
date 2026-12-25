@@ -364,6 +364,11 @@ button.dot { border: 2px solid var(--surface); outline: 2px solid var(--pc); }
 }
 
 .edit-panel { display: flex; flex-direction: column; gap: 8px; }
+/* Typing a name with the on-screen keyboard up (common.js): the whole height
+   left goes to the list of players, and the page follows the visible part
+   when iOS pans it. */
+.editing.kbd-up .edit-panel { display: none; }
+.editing.kbd-up { position: relative; top: var(--page-top, 0px); }
 .wide-btn {
   padding: 14px; border-radius: 12px;
   background: var(--surface); box-shadow: var(--shadow);
@@ -902,8 +907,8 @@ details[open] .past-game-chevron { transform: rotate(90deg); }
 .poker-row.turn .name::after { content: none; }
 .poker-row.turn .pname::after { content: " ●"; color: var(--pc); font-size: .7em; vertical-align: middle; }
 .pot-mode .player.selected .add-box { border-color: var(--win); }
-/* More settings than the other games: with the keyboard up, the panel
-   scrolls and leaves room for the name being typed. */
+/* More settings than the other games: the panel scrolls and leaves room for
+   the list of players on short screens. */
 .poker .edit-panel { max-height: 55%; overflow-y: auto; }
 
 /* ---- Reimbursements (poker), like Tricount ---- */

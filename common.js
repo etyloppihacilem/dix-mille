@@ -5,7 +5,7 @@
 
 // Shown on the home page, to check that a phone runs the latest version
 // (bumped with the service worker cache name).
-const APP_VERSION = 47;
+const APP_VERSION = 48;
 
 const COLORS = [
   '#e53935', '#fb8c00', '#fdd835', '#43a047', '#00897b',
@@ -376,21 +376,47 @@ function leaveEditor() {
 // can be taller than what is actually shown, hiding the bottom of the
 // keypad behind the navigation bar. The page is sized to the smallest
 // height the browser reports instead.
+const restHeights = {}; // height without the keyboard, by width (portrait / landscape)
 function fitAppHeight() {
+  const vv = window.visualViewport;
   const sizes = [window.innerHeight, document.documentElement.clientHeight];
-  if (window.visualViewport) sizes.push(window.visualViewport.height);
+  if (vv) sizes.push(vv.height);
   const h = Math.min(...sizes.filter((x) => x > 0));
-  if (Number.isFinite(h)) document.documentElement.style.setProperty('--app-height', `${Math.round(h)}px`);
-  // Shift of the visible part, when the keyboard makes the browser pan the page.
-  const top = window.visualViewport ? Math.round(window.visualViewport.offsetTop) : 0;
-  document.documentElement.style.setProperty('--app-top', `${top}px`);
+  const style = document.documentElement.style;
+  if (Number.isFinite(h)) style.setProperty('--app-height', `${Math.round(h)}px`);
+  // Shift of the visible part, when the keyboard makes the browser pan the
+  // page: from the window (fixed elements) and from the document (the body).
+  style.setProperty('--app-top', `${vv ? Math.round(vv.offsetTop) : 0}px`);
+  style.setProperty('--page-top', `${vv ? Math.max(0, Math.round(vv.pageTop || 0)) : 0}px`);
+
+  // On-screen keyboard: a text field has the focus and the height dropped.
+  // It stays "up" until the height is back, not just until the field loses
+  // the focus: moving the layout then would make the tap miss its button.
+  const width = window.innerWidth;
+  const typing = !!document.activeElement && document.activeElement.matches('input');
+  const wasUp = document.body.classList.contains('kbd-up');
+  if (!typing && !wasUp) restHeights[width] = h;
+  const shrunk = Math.max(restHeights[width] || 0, ...sizes) - h > 120;
+  document.body.classList.toggle('kbd-up', shrunk && (typing || wasUp));
+}
+
+// The list of players gets shorter with the keyboard: keep the name being
+// typed in view.
+function keepNameVisible() {
+  const input = document.activeElement;
+  if (input && input.matches('#players .name-input')) input.scrollIntoView({ block: 'nearest' });
+}
+function onViewportResize() {
+  fitAppHeight();
+  keepNameVisible();
 }
 fitAppHeight();
-window.addEventListener('resize', fitAppHeight);
-window.addEventListener('orientationchange', () => setTimeout(fitAppHeight, 300));
+window.addEventListener('resize', onViewportResize);
+window.addEventListener('orientationchange', () => setTimeout(onViewportResize, 300));
 window.addEventListener('pageshow', fitAppHeight);
+document.addEventListener('focusin', onViewportResize);
 if (window.visualViewport) {
-  window.visualViewport.addEventListener('resize', fitAppHeight);
+  window.visualViewport.addEventListener('resize', onViewportResize);
   window.visualViewport.addEventListener('scroll', fitAppHeight);
 }
 
