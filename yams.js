@@ -32,6 +32,7 @@ function defaultState() {
   const players = defaultRosterPlayers().map(({ id, name, color }) => ({ id, name, color }));
   return {
     gameId: gameUid(), // identifies the game in the global history
+    recordKept: false, // players changed after the end: the recorded game stays as it was played
     players,
     cells: {},     // { playerId: { rowKey: points } }
     turnId: players[0].id,
@@ -62,8 +63,10 @@ function save() {
 }
 
 // A full grid is recorded in the global history; an incomplete one is not.
+const isDone = () => state.players.length > 0 && state.players.every((p) => isComplete(p.id));
 function syncRecord() {
-  const done = state.players.length && state.players.every((p) => isComplete(p.id));
+  if (state.recordKept) return;
+  const done = isDone();
   if (!done) { unrecordGame(state.gameId); return; }
   const best = Math.max(...state.players.map((p) => totals(p.id).total));
   const prog = yamsProgress();
@@ -80,6 +83,10 @@ function syncRecord() {
     winners: state.players.filter((p) => totals(p.id).total === best).map((p) => p.id),
   });
 }
+
+// Players come and go without a warning before the first box and after the end.
+const gameOver = () => state.recordKept || isDone();
+const notStarted = () => state.players.every((p) => PLAY_ROWS.every((r) => cell(p.id, r.key) == null));
 
 const byId = (id) => state.players.find((p) => p.id === id);
 const indexOf = (id) => state.players.findIndex((p) => p.id === id);
@@ -128,12 +135,14 @@ function restore(h) {
 function snapshot() {
   state.history.push(capture());
   if (state.history.length > 300) state.history.shift();
+  state.recordKept = false;
   state.redo = [];
 }
 
 function undo() {
   const h = state.history.pop();
   if (!h) { toast('Rien à annuler'); return; }
+  state.recordKept = false;
   sfx.undo();
   // Each history step matches the log entry its commit added.
   state.redo.push({ ...capture(), entry: state.log.pop() });
@@ -144,6 +153,7 @@ function undo() {
 function redo() {
   const h = state.redo.pop();
   if (!h) return;
+  state.recordKept = false;
   sfx.redo();
   state.history.push(capture());
   restore(h);
@@ -261,6 +271,7 @@ function commit(value) {
 }
 
 function addPlayer(r, focus) {
+  if (gameOver()) state.recordKept = true;
   state.players.push({ id: r.id, name: r.name, color: r.color });
   ensureIds();
   save();
@@ -269,6 +280,7 @@ function addPlayer(r, focus) {
 }
 
 function removePlayer(id) {
+  if (gameOver()) state.recordKept = true;
   if (state.turnId === id && state.players.length > 1) state.turnId = nextId(id);
   state.players.splice(indexOf(id), 1);
   delete state.cells[id];
@@ -281,6 +293,7 @@ function newGame() {
   if (!confirm('Effacer toutes les feuilles de score ?')) return;
   state.cells = {};
   state.gameId = gameUid();
+  state.recordKept = false;
   state.log = [];
   state.history = [];
   state.redo = [];
@@ -317,7 +330,7 @@ function render() {
   if (editing) {
     renderPlayerEditor(listEl, state.players, {
       onChange: save, onRemove: removePlayer, rerender: render,
-      removeText: (p) => `Retirer ${p.name} de cette partie ? Sa feuille sera effacée.`,
+      removeText: (p) => (notStarted() || gameOver() ? null : `Retirer ${p.name} de cette partie ? Sa feuille sera effacée.`),
     });
     renderRosterPicker($('#rosterPicker'), state.players, (r) => addPlayer(r), () => addPlayer(newRosterPlayer(), true));
   }

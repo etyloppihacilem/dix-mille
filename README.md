@@ -125,7 +125,9 @@ nom de jeu dans le détail par jeu.
   membres (« Alice & Bob ») et la victoire compte pour chacun.
 - Chaque partie terminée est enregistrée (dix-mille : bouton « 🏁 Fin » ; yams :
   grille pleine ; scoppa : objectif atteint ; fléchettes : pile à 0 ; poker : « 🏁 Terminer la partie »). Une annulation
-  qui défait la fin retire la partie.
+  qui défait la fin retire la partie. Changer les joueurs après la fin n'y touche pas.
+- Retirer un joueur ne demande confirmation que pendant une partie : ni avant le premier
+  coup, ni une fois la partie terminée.
 - Statistiques sur les dernières 24 h, les 7 derniers jours, par mois, par année
   (flèches ‹ › pour remonter dans le temps) ou depuis toujours :
   classement (victoires, parties, %), détail par jeu, courbe des victoires cumulées,

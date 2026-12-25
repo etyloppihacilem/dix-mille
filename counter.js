@@ -28,6 +28,7 @@ function defaultState() {
   return {
     gameId: gameUid(),     // identifies the game in the global history
     finished: false,   // dix-mille: the players ended the game (🏁 Fin)
+    recordKept: false, // players changed after the end: the recorded game stays as it was played
     players,
     turnId: players[0].id,     // whose turn it is in the normal rotation
     selectedId: players[0].id, // player whose value is being typed
@@ -69,8 +70,10 @@ function save() {
 
 // Keeps the global history in step: a finished game is recorded (and
 // updated if corrected afterwards), an unfinished one is removed.
+const isDone = () => (CD ? state.players.some((p) => p.score === 0) : state.finished);
 function syncRecord() {
-  const done = CD ? state.players.some((p) => p.score === 0) : state.finished;
+  if (state.recordKept) return;
+  const done = isDone();
   if (!done || !state.players.length) { unrecordGame(state.gameId); return; }
   const prog = progress();
   const lead = leadScore();
@@ -109,6 +112,10 @@ function progress() {
   return out;
 }
 
+// Players come and go without a warning before the first turn and after the end.
+const gameOver = () => state.recordKept || isDone();
+const notStarted = () => !state.log.length && state.players.every((p) => p.score === startScore());
+
 const byId = (id) => state.players.find((p) => p.id === id);
 const indexOf = (id) => state.players.findIndex((p) => p.id === id);
 
@@ -145,12 +152,14 @@ function restore(h) {
 function snapshot() {
   state.history.push(capture());
   if (state.history.length > 300) state.history.shift();
+  state.recordKept = false;
   state.redo = [];
 }
 
 function undo() {
   const h = state.history.pop();
   if (!h) { toast('Rien à annuler'); return; }
+  state.recordKept = false;
   // Each history step matches the log entry its validation added.
   state.redo.push({ ...capture(), entry: state.log.pop() });
   restore(h);
@@ -160,6 +169,7 @@ function undo() {
 function redo() {
   const h = state.redo.pop();
   if (!h) return;
+  state.recordKept = false;
   state.history.push(capture());
   restore(h);
   if (h.entry) state.log.push(h.entry);
@@ -392,6 +402,7 @@ function toggleMode() {
 }
 
 function addPlayer(r, focus) {
+  if (gameOver()) state.recordKept = true;
   state.players.push({ id: r.id, name: r.name, color: r.color, score: startScore(), last: null });
   ensureIds();
   save();
@@ -400,6 +411,7 @@ function addPlayer(r, focus) {
 }
 
 function removePlayer(id) {
+  if (gameOver()) state.recordKept = true;
   if (state.turnId === id && state.players.length > 1) state.turnId = nextId(id);
   state.players.splice(indexOf(id), 1);
   ensureIds();
@@ -412,6 +424,7 @@ function newGame() {
   if (!confirm(CD ? `Remettre tout le monde à ${startScore()} ?` : 'Remettre tous les scores à 0 ?')) return;
   for (const p of state.players) { p.score = startScore(); p.last = null; }
   state.gameId = gameUid();
+  state.recordKept = false;
   state.finished = false;
   state.history = [];
   state.redo = [];
@@ -451,7 +464,7 @@ function render() {
   if (editing) {
     renderPlayerEditor(listEl, state.players, {
       onChange: save, onRemove: removePlayer, rerender: render,
-      removeText: (p) => `Retirer ${p.name} de cette partie ?`,
+      removeText: (p) => (notStarted() || gameOver() ? null : `Retirer ${p.name} de cette partie ?`),
     });
     renderRosterPicker($('#rosterPicker'), state.players, (r) => addPlayer(r), () => addPlayer(newRosterPlayer(), true));
     renderTargetChoices();

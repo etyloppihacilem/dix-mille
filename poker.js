@@ -24,6 +24,7 @@ function defaultState() {
   return {
     gameId: gameUid(),
     finished: false,
+    recordKept: false, // players changed after the end: the recorded game stays as it was played
     players,
     buyin,            // chips of a cave
     chipValue: 0,     // cents per chip
@@ -105,6 +106,7 @@ function progress() {
 const handsPlayed = () => state.log.filter((e) => e.k === 'win' && e.end).length;
 
 function syncRecord() {
+  if (state.recordKept) return;
   if (!state.finished || !state.players.length) { unrecordGame(state.gameId); return; }
   const { pts } = progress();
   const best = Math.max(...state.players.map(net));
@@ -206,6 +208,7 @@ function restore(json) {
 function act(entry) {
   state.history.push(capture());
   if (state.history.length > 300) state.history.shift();
+  state.recordKept = false;
   state.redo = [];
   return () => state.log.push(entry);
 }
@@ -213,6 +216,7 @@ function act(entry) {
 function undo() {
   const h = state.history.pop();
   if (!h) { toast('Rien à annuler'); return; }
+  state.recordKept = false;
   sfx.undo();
   const len = JSON.parse(h).logLen ?? state.log.length - 1;
   state.redo.push({ s: capture(), entries: state.log.slice(len) });
@@ -224,6 +228,7 @@ function undo() {
 function redo() {
   const h = state.redo.pop();
   if (!h) return;
+  state.recordKept = false;
   sfx.redo();
   state.history.push(capture());
   restore(h.s);
@@ -752,6 +757,7 @@ function forgetUndo() { state.history = []; state.redo = []; }
 
 function addPlayer(r, focus) {
   if (byId(r.id)) return;
+  if (gameOver()) state.recordKept = true;
   const seat = newSeat(r, state.buyin);
   seat.folded = state.pot > 0; // joins at the next hand
   state.players.push(seat);
@@ -763,7 +769,27 @@ function addPlayer(r, focus) {
   if (focus) focusName(r.id);
 }
 
+// Players leave without a warning before the first bet and after the end.
+const gameOver = () => state.recordKept || state.finished;
+const notStarted = () => state.log.every((e) => e.k === 'buy' || (e.k === 'bet' && e.blind));
+
+// Takes back the blinds of a game not started yet: leaving the players menu
+// posts them again, for the players then seated.
+function takeBackBlinds() {
+  for (const p of state.players) {
+    p.stack += p.bet;
+    Object.assign(p, { bet: 0, folded: false, allin: false, last: null });
+  }
+  state.log = state.log.filter((e) => e.k === 'buy');
+  state.pot = 0;
+  state.sbId = state.bbId = null;
+  state.mode = 'bet';
+  state.winners = [];
+}
+
 function removePlayer(id) {
+  if (gameOver()) state.recordKept = true;
+  else if (notStarted()) takeBackBlinds();
   if (state.players.length > 1) {
     if (state.turnId === id) state.turnId = nextActive(id);
     if (state.dealerId === id) state.dealerId = nextWithChips(id);
@@ -779,6 +805,7 @@ function removePlayer(id) {
 function newGame() {
   if (!confirm(`Nouvelle partie : tout le monde repart avec ${plural(state.buyin, 'jeton')} ?`)) return;
   state.gameId = gameUid();
+  state.recordKept = false;
   state.finished = false;
   state.pot = 0;
   state.hand = 1;
@@ -850,7 +877,7 @@ function render() {
   if (editing) {
     renderPlayerEditor(listEl, state.players, {
       onChange: save, onRemove: removePlayer, rerender: render,
-      removeText: (p) => `Retirer ${p.name} de cette partie ? Ses ${plural(p.stack, 'jeton')} sortent du jeu.`,
+      removeText: (p) => (notStarted() || gameOver() ? null : `Retirer ${p.name} de cette partie ? Ses ${plural(p.stack, 'jeton')} sortent du jeu.`),
     });
     renderRosterPicker($('#rosterPicker'), state.players, (r) => addPlayer(r), () => addPlayer(newRosterPlayer(), true));
     renderChoices($('#buyinChoices'), BUYIN_CHOICES, state.buyin, fmt, setBuyin, async () => {

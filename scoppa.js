@@ -30,6 +30,7 @@ function defaultState() {
   const players = defaultRosterPlayers().map((r) => ({ id: uid(), members: [r.id], name: r.name, color: r.color }));
   return {
     gameId: gameUid(), // identifies the game in the global history
+    recordKept: false, // players changed after the end: the recorded game stays as it was played
     players,
     target: 21,
     manches: [],          // validated manches, oldest first
@@ -77,6 +78,7 @@ function save() {
 // A won game is recorded in the global history for every member of every
 // team; it is removed again if an undo takes the win back.
 function syncRecord() {
+  if (state.recordKept) return;
   const w = winner();
   const teams = state.players.filter((t) => t.members.length);
   if (!w || !teams.length) { unrecordGame(state.gameId); return; }
@@ -114,6 +116,10 @@ function winner() {
   return totals[0][0];
 }
 
+// Teams leave without a warning before the first manche and after the end.
+const gameOver = () => state.recordKept || !!winner();
+const notStarted = () => !state.manches.length && isEmpty(state.current);
+
 /* ---------- History ---------- */
 
 function capture() {
@@ -123,6 +129,7 @@ function capture() {
 function change(fn) {
   state.history.push(capture());
   if (state.history.length > 300) state.history.shift();
+  state.recordKept = false;
   state.redo = [];
   fn();
   save();
@@ -132,6 +139,7 @@ function change(fn) {
 function undo() {
   const h = state.history.pop();
   if (!h) { toast('Rien à annuler'); return; }
+  state.recordKept = false;
   sfx.undo();
   state.redo.push(capture());
   Object.assign(state, h);
@@ -142,6 +150,7 @@ function undo() {
 function redo() {
   const h = state.redo.pop();
   if (!h) return;
+  state.recordKept = false;
   sfx.redo();
   state.history.push(capture());
   Object.assign(state, h);
@@ -361,7 +370,8 @@ function addTeam() {
 }
 
 function removeTeam(t) {
-  if (!confirm(`Retirer l’équipe ${t.name} de la partie ?`)) return;
+  if (!notStarted() && !gameOver() && !confirm(`Retirer l’équipe ${t.name} de la partie ?`)) return;
+  if (gameOver()) state.recordKept = true;
   state.players = state.players.filter((p) => p !== t);
   save();
   render();
@@ -430,6 +440,7 @@ function newGame() {
   if (!confirm('Effacer toutes les manches ?')) return;
   state.manches = [];
   state.gameId = gameUid();
+  state.recordKept = false;
   state.current = emptyManche();
   state.editIndex = null;
   state.history = [];

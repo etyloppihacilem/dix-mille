@@ -5,7 +5,7 @@
 
 // Shown on the home page, to check that a phone runs the latest version
 // (bumped with the service worker cache name).
-const APP_VERSION = 49;
+const APP_VERSION = 50;
 
 const COLORS = [
   '#e53935', '#fb8c00', '#fdd835', '#43a047', '#00897b',
@@ -289,7 +289,8 @@ function makeHandle(row, listEl, onDone) {
 // Renders editable rows (handle, color, name, delete) for `players` into
 // `listEl`. `opts.onChange()` persists, `opts.onRemove(id)` deletes,
 // `opts.rerender()` redraws the whole page after a reorder,
-// `opts.removeText(p)` words the confirmation of a removal, `opts.extra(p)`
+// `opts.removeText(p)` words the confirmation of a removal (null: removed
+// without asking), `opts.extra(p)`
 // returns an element added before the delete button.
 let paletteFor = null;
 function renderPlayerEditor(listEl, players, opts) {
@@ -330,7 +331,8 @@ function renderPlayerEditor(listEl, players, opts) {
     del.textContent = '✕';
     del.setAttribute('aria-label', `Retirer ${p.name}`);
     del.addEventListener('click', () => {
-      if (confirm(opts.removeText ? opts.removeText(p) : `Supprimer ${p.name} ?`)) opts.onRemove(p.id);
+      const ask = opts.removeText ? opts.removeText(p) : `Supprimer ${p.name} ?`;
+      if (!ask || confirm(ask)) opts.onRemove(p.id);
     });
     row.append(dot, name, ...(opts.extra ? [opts.extra(p)] : []), del);
     listEl.append(row);
