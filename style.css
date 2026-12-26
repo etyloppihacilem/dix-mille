@@ -787,6 +787,28 @@ body.home { overflow-y: auto; }
 .roster-sheet .stats-head, .roster-sheet .btn-row { flex: none; }
 .roster-sheet .roster-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 10px -6px; padding: 2px 6px; }
 
+/* ---- Merging and receiving players ---- */
+.merge-row { margin-top: 8px; }
+.merge-sheet h3 { margin: 6px 0 0; }
+.merge-sheet .stats-note { flex: none; }
+.merge-sheet .roster-chip .count { opacity: .7; font-weight: 500; }
+.merge-result { flex: none; margin: 8px 0 10px; font-weight: 600; font-size: .95rem; }
+.merge-result.bad { color: var(--danger); }
+.merge-sheet .wide-btn:disabled { opacity: .45; }
+.match-row {
+  display: flex; align-items: center; gap: 10px; flex: none;
+  background: var(--surface); box-shadow: var(--shadow);
+  border-radius: 12px; padding: 8px 10px;
+}
+.match-row .match-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--pc); flex: none; }
+.match-row .match-name { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.match-row .match-name small { display: block; color: var(--muted); font-weight: 500; }
+.match-row select {
+  flex: 0 1 52%; min-width: 0; max-width: 52%;
+  padding: 11px 8px; border-radius: 10px; border: 1px solid var(--muted);
+  background: var(--bg); color: var(--text); font: inherit; font-size: 1rem;
+}
+
 /* ---- Guests, sharing, backup ---- */
 .roster-chip.guest { border: 1px dashed var(--muted); font-style: italic; }
 .roster-picker .chip-row, #who .chip-row { flex: 0 0 100%; min-width: 0; margin: 0; padding: 2px 2px 6px; }

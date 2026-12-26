@@ -59,7 +59,7 @@
 
     <section class="g-section">
       <h2>Sauvegarde</h2>
-      <p class="stats-note">Un fichier JSON avec tout ce qui est enregistré sur ce téléphone : joueurs, parties en cours et historique.</p>
+      <p class="stats-note">Un fichier JSON avec tout ce qui est enregistré sur ce téléphone : joueurs, parties en cours et historique. À l’import, tu choisis d’ajouter ses joueurs et ses parties à ceux d’ici, ou de tout remplacer.</p>
       <div class="btn-row">
         <button id="exportBtn" class="wide-btn" type="button">Exporter</button>
         <button id="importBtn" class="wide-btn" type="button">Importer…</button>
@@ -82,6 +82,9 @@
         <button id="newGuestBtn" class="wide-btn" type="button">+ Invité</button>
         <button id="delGroupBtn" class="wide-btn danger" type="button" hidden>Supprimer le groupe</button>
       </div>
+      <div id="mergeRow" class="btn-row merge-row" hidden>
+        <button id="mergeBtn" class="wide-btn" type="button" aria-haspopup="dialog">Fusionner des doublons…</button>
+      </div>
     </div>
   </div>
 
@@ -94,6 +97,7 @@
   <script src="vendor/jsQR.js"></script>
   <script src="camera-scan.js"></script>
   <script src="sync.js"></script>
+  <script src="fusion.js"></script>
   <script src="joueurs.js"></script>
 </body>
 </html>

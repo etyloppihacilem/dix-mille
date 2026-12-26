@@ -9,6 +9,7 @@ const ROSTER_KEY = 'roster-v1';
 const HISTORY_KEY = 'history-v1';
 const GROUPS_KEY = 'groups-v1';
 const GROUP_FILTER_KEY = 'group-filter';
+const ALIASES_KEY = 'aliases-v1'; // merged players: { old id: id of the player they became }
 
 const GAMES = {
   'dix-mille': { name: 'Dix-mille', icon: '⚄', color: '#1b5e3b' },
@@ -266,7 +267,7 @@ function unrecordGame(gameId) {
 
 // Everything the app keeps on this phone.
 const BACKUP_KEYS = [
-  ROSTER_KEY, HISTORY_KEY, GROUPS_KEY, GROUPS_ON_KEY, GROUP_FILTER_KEY, 'joueurs-group',
+  ROSTER_KEY, HISTORY_KEY, GROUPS_KEY, GROUPS_ON_KEY, GROUP_FILTER_KEY, ALIASES_KEY, 'joueurs-group',
   'dix-mille-state-v1', 'yams-state-v1', 'scoppa-state-v1', 'flechettes-state-v1', 'poker-state-v1',
   'dix-mille-sound', 'dix-mille-wake', 'joueurs-period', 'joueurs-game', 'keypad-layout', 'theme', 'autre-draft-v1',
 ];
@@ -317,42 +318,172 @@ function decodeProfiles(text) {
   }
 }
 
-// Replaces a player id everywhere on this phone (games in progress, history).
-function remapPlayerId(from, to) {
-  for (const k of BACKUP_KEYS) {
-    try {
-      const v = localStorage.getItem(k);
-      if (v && v.includes(from)) localStorage.setItem(k, v.split(from).join(to));
-    } catch (e) { /* ignore */ }
-  }
-  roster = loadJSON(ROSTER_KEY) || [];
-}
-
 /* Adds players received from another phone. A player already known by id is
-   updated; one with the same name as a local player takes that player's
-   place (same person: the local id is replaced by the received one, so both
-   phones now share it). Returns a summary for the user. */
-function receiveProfiles(players) {
+   updated. Otherwise `choices` may tell who they are here ({ received id:
+   local id, or null for somebody new }); without a choice, a local player
+   with the same name is the same person. For a namesake, the local id is
+   replaced by the received one, so both phones now share it; a player known
+   here under another name keeps it, and the received id becomes an alias.
+   Returns a summary for the user. */
+function receiveProfiles(players, choices = {}) {
   const added = [], updated = [], merged = [];
   for (const p of players) {
-    const known = rosterById(p.id);
-    if (known) {
-      Object.assign(known, { name: p.name, color: p.color });
-      if (p.guest) known.guest = true; else delete known.guest;
+    if (rosterById(aliasOf(p.id))) {
+      const known = rosterById(p.id);
+      // Merged here into another player: keeps the name chosen then.
+      if (known) {
+        Object.assign(known, { name: p.name, color: p.color });
+        if (p.guest) known.guest = true; else delete known.guest;
+      }
       updated.push(p.name);
       continue;
     }
-    const twin = roster.find((r) => sameName(r.name, p.name));
-    if (twin) {
+    const same = twinOf(p, choices);
+    if (same) {
+      if (!p.guest) delete same.guest;
       saveRoster();
-      remapPlayerId(twin.id, p.id);
-      Object.assign(rosterById(p.id), { name: p.name, color: p.color });
+      if (sameName(same.name, p.name)) {
+        remapPlayerId(same.id, p.id);
+        Object.assign(rosterById(p.id), { name: p.name, color: p.color });
+      } else remapPlayerId(p.id, same.id);
       merged.push(p.name);
       continue;
     }
-    roster.push({ ...p });
+    roster.push({ ...p, id: aliasOf(p.id) });
     added.push(p.name);
   }
   saveRoster();
   return { added, updated, merged };
+}
+
+// The local player that a received, unknown one is: the one chosen, or by
+// default a namesake (unless they played against each other).
+function twinOf(p, choices = {}) {
+  if (p.id in choices) return choices[p.id] == null ? undefined : rosterById(aliasOf(choices[p.id]));
+  return roster.find((r) => sameName(r.name, p.name) && !gamesTogether(r.id, p.id).length);
+}
+
+/* ---------- Merging players ---------- */
+
+const loadAliases = () => loadJSON(ALIASES_KEY) || {};
+const aliasesText = () => { try { return localStorage.getItem(ALIASES_KEY); } catch (e) { return null; } };
+
+// Current id of a player who may have been merged into another one.
+const aliasOf = (id) => (rosterById(id) ? id : loadAliases()[id] || id);
+
+// A page kept in memory while players were merged still holds the old ids,
+// and would write them back.
+let aliasesSeen = aliasesText();
+const reloadIfMerged = () => { if (aliasesText() !== aliasesSeen) location.reload(); };
+window.addEventListener('pageshow', (e) => { if (e.persisted) reloadIfMerged(); });
+window.addEventListener('storage', (e) => { if (e.key === ALIASES_KEY) reloadIfMerged(); });
+
+// Replaces an id in a text, as a whole word.
+function replaceId(text, from, to) {
+  const word = from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return text.replace(new RegExp(`(^|[^A-Za-z0-9])${word}(?![A-Za-z0-9])`, 'g'), (m, before) => before + to);
+}
+
+// The games in progress, and whether something has been played in them.
+const SAVED_GAMES = {
+  'dix-mille-state-v1': { game: 'dix-mille', started: (s) => (s.log || []).length || s.players.some((p) => p.last != null) },
+  'flechettes-state-v1': { game: 'flechettes', started: (s) => (s.log || []).length || s.players.some((p) => p.last != null) },
+  'yams-state-v1': { game: 'yams', started: (s) => Object.values(s.cells || {}).some((c) => Object.keys(c).length) },
+  'scoppa-state-v1': {
+    game: 'scoppa',
+    started: (s) => (s.manches || []).length || Object.values((s.current && s.current.points) || {}).some(Boolean) || Object.values((s.current && s.current.scopes) || {}).some(Boolean),
+  },
+  'poker-state-v1': { game: 'poker', started: (s) => (s.log || []).some((e) => e.k !== 'buy') },
+};
+const seatedIds = (s) => s.players.flatMap((p) => p.members || [p.id]);
+const loadSavedGames = () => Object.entries(SAVED_GAMES)
+  .map(([key, kind]) => ({ key, ...kind, state: loadJSON(key) }))
+  .filter(({ state }) => state && Array.isArray(state.players));
+
+// Names of the games two players played together, finished or in progress:
+// they are then two different people and cannot be merged.
+function gamesTogether(a, b) {
+  const both = (ids) => ids.includes(a) && ids.includes(b);
+  const past = loadHistory().filter((g) => both(g.players.map((p) => p.id)));
+  const ids = new Set(past.map((g) => g.gameId));
+  const now = loadSavedGames().filter(({ state, started }) => both(seatedIds(state)) && started(state) && !ids.has(state.gameId));
+  return [...past.map((g) => gameInfo(g).name), ...now.map(({ game }) => `${GAMES[game].name} (en cours)`)];
+}
+
+/* Before `from` becomes `to`: a saved game mentioning both must not mix them
+   up. Both seated in a game not started: only one seat stays. One of them
+   seated and the other gone during the game: what the latter played is left
+   aside, under an id nobody has. */
+function untangleSavedGames(from, to) {
+  for (const { key, state } of loadSavedGames()) {
+    const text = JSON.stringify(state);
+    const ids = seatedIds(state);
+    if (ids.includes(from) && ids.includes(to)) {
+      if (state.players.some((p) => p.members)) for (const t of state.players) t.members = (t.members || []).filter((id) => id !== from);
+      else state.players = state.players.filter((p) => p.id !== from);
+      if (state.cells) delete state.cells[from];
+      if (state.log) state.log = state.log.filter((e) => e.pid !== from);
+      state.history = [];
+      state.redo = [];
+      saveJSON(key, state);
+    } else if (ids.includes(to)) saveJSON(key, JSON.parse(replaceId(text, from, uid())));
+    else if (ids.includes(from)) saveJSON(key, JSON.parse(replaceId(text, to, uid())));
+  }
+  const draft = loadJSON('autre-draft-v1');
+  if (draft && Array.isArray(draft.players) && draft.players.includes(from) && draft.players.includes(to)) {
+    draft.players = draft.players.filter((id) => id !== from);
+    if (draft.scores) delete draft.scores[from];
+    saveJSON('autre-draft-v1', draft);
+  }
+}
+
+// Replaces a player id everywhere on this phone (games in progress, history,
+// groups), and remembers it for what other phones will still send.
+function remapPlayerId(from, to) {
+  if (from === to) return;
+  untangleSavedGames(from, to);
+  for (const k of BACKUP_KEYS) {
+    if (k === ALIASES_KEY) continue;
+    try {
+      const v = localStorage.getItem(k);
+      if (v && v.includes(from)) localStorage.setItem(k, replaceId(v, from, to));
+    } catch (e) { /* ignore */ }
+  }
+  if (loadGroups().length) saveGroups(loadGroups().map((g) => ({ ...g, members: [...new Set(g.members)] })));
+  const aliases = loadAliases();
+  for (const k of Object.keys(aliases)) if (aliases[k] === from) aliases[k] = to;
+  aliases[from] = to;
+  delete aliases[to];
+  saveJSON(ALIASES_KEY, aliases);
+  aliasesSeen = aliasesText();
+  roster = loadJSON(ROSTER_KEY) || [];
+}
+
+// Everybody who can be merged: the roster, then the players only met in the
+// finished games (deleted, or received with somebody else's games).
+function knownPlayers() {
+  const all = new Map(roster.map((p) => [p.id, { id: p.id, name: p.name, color: p.color, guest: !!p.guest, games: 0 }]));
+  for (const g of loadHistory()) {
+    for (const p of g.players) {
+      if (!all.has(p.id)) all.set(p.id, { id: p.id, name: p.name, color: p.color, guest: !!p.guest, games: 0 });
+      all.get(p.id).games++;
+    }
+  }
+  return [...all.values()];
+}
+
+/* Makes a single player of several ones, with the name and color of `lookId`.
+   They stay a guest only if they all were. */
+function mergePlayers(ids, lookId) {
+  const picked = knownPlayers().filter((p) => ids.includes(p.id));
+  const look = picked.find((p) => p.id === lookId);
+  const to = rosterById(lookId) ? lookId : (picked.find((p) => rosterById(p.id)) || look).id;
+  let kept = rosterById(to);
+  if (!kept) { kept = { id: to }; roster.push(kept); }
+  Object.assign(kept, { name: look.name, color: look.color });
+  if (picked.every((p) => p.guest)) kept.guest = true; else delete kept.guest;
+  roster = roster.filter((p) => p.id === to || !ids.includes(p.id));
+  saveRoster();
+  for (const p of picked) remapPlayerId(p.id, to);
+  return rosterById(to);
 }

@@ -167,8 +167,14 @@ nom de jeu dans le détail par jeu.
 - **Partage entre téléphones** : bouton « QR » d'un joueur (dans « Gérer les joueurs »), ou « QR de synchronisation globale » (tous les joueurs et tout l'historique),
   puis « 📷 Scanner un QR code » sur l'autre téléphone. Le joueur y arrive **avec toutes
   ses parties terminées** ; les parties déjà présentes sont reconnues et ignorées, donc
-  relire un QR code ne crée jamais de doublon. Un joueur du même nom y devient le même
-  joueur (ses parties sont conservées).
+  relire un QR code ne crée jamais de doublon. Avant de recevoir, une fenêtre demande qui
+  est chaque joueur inconnu : « Nouveau joueur », ou un joueur d'ici (un joueur du même nom
+  est proposé d'office). Le choix est retenu pour les envois suivants.
+- **Fusionner des doublons** (dans « Gérer les joueurs ») : réunit plusieurs fiches de la même
+  personne en une seule, avec les parties, victoires et groupes de toutes, et le nom choisi.
+  Aussi pour les joueurs supprimés ou reçus qui n'existent plus que dans l'historique. Refusé
+  si deux d'entre eux ont joué ensemble. Le résultat n'est invité que si tous l'étaient. Les
+  anciens identifiants sont retenus (`aliases-v1`) : une synchronisation ne recrée pas le doublon.
 
   Format : joueurs, jeux et noms d'équipes en dictionnaire, chaque partie réduite à
   `[identifiant, jeu, minute, options, [[joueur, score, tours, équipe]…], [gagnants]]`,
@@ -178,8 +184,9 @@ nom de jeu dans le détail par jeu.
   aléatoire de 12 caractères (environ 62 bits) qui la rend unique d'un téléphone à
   l'autre. Environ 70 parties tiennent en 6 QR codes.
 - **Sauvegarde** : « Exporter » produit un fichier JSON avec tout ce qui est enregistré
-  (joueurs, parties en cours, historique) ; « Importer… » remplace les données du
-  téléphone par une sauvegarde.
+  (joueurs, parties en cours, historique) ; « Importer… » ajoute ses joueurs et
+  parties terminées à ceux du téléphone (avec la même fenêtre de correspondance), ou
+  remplace tout.
 
 Lecture des QR codes reprise de QRProtec : `BarcodeDetector` natif quand il existe, sinon
 zxing-cpp en WebAssembly dans un worker (`decoder.js`), avec jsQR en secours
@@ -222,6 +229,8 @@ par `stats.js`, sans bibliothèque externe.
 (Playwright) et vérifie les pots : pas de pot annexe sans joueur à tapis (blindes,
 relance pas encore suivie, joueurs couchés, mise non suivie, recave, annuler), et le
 bon découpage quand un joueur est vraiment à tapis.
+
+`node tests/fusion.test.js` vérifie la fusion de joueurs, seule et pendant un import.
 
 ## Déploiement GitHub Pages
 

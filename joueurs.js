@@ -879,6 +879,7 @@ function renderRoster() {
   $('#groupView').hidden = !group;
   $('#delGroupBtn').hidden = !group;
   $('#newGuestBtn').hidden = !!group;
+  $('#mergeRow').hidden = !!group || knownPlayers().length < 2;
   if (group) { renderGroup(group); return; }
   renderPlayerEditor($('#players'), roster, {
     onChange: saveRoster,
@@ -1022,13 +1023,14 @@ async function openScanner() {
           let bundle;
           try { bundle = await collector.bundle(); } catch (e) { status.textContent = e.message; return; }
           closeStats();
-          receiveBundle(bundle);
+          sfx.add();
+          openReceive(readBundle(bundle));
           return;
         }
       } else if (text) {
         // QR codes of the previous version: players only.
         const players = decodeProfiles(text);
-        if (players && players.length) { stopScanner(); closeStats(); receive(players); return; }
+        if (players && players.length) { stopScanner(); closeStats(); sfx.add(); openReceive({ players, shared: players.map((p) => p.id), games: [], groups: [] }); return; }
         status.textContent = 'Ce QR code ne contient pas de joueurs.';
       }
     } catch (e) { /* image illisible */ }
@@ -1039,40 +1041,6 @@ async function openScanner() {
 function stopScanner() {
   if (scan.stream) scan.stream.getTracks().forEach((t) => t.stop());
   scan.stream = null;
-}
-
-function receiveBundle(bundle) {
-  sfx.add();
-  const { players, games, fresh } = previewBundle(bundle);
-  const twins = bundle.m.map((i) => bundle.p[i]).filter(([id, name]) => !rosterById(id) && roster.some((r) => sameName(r.name, name)));
-  const note = twins.length ? `\n\n${twins.map((p) => p[1]).join(', ')} existe déjà ici : ce sera le même joueur.` : '';
-  const what = fresh ? `${fresh} nouvelle${fresh > 1 ? 's' : ''} partie${fresh > 1 ? 's' : ''}` : 'aucune nouvelle partie';
-  const dup = games - fresh ? ` (${games - fresh} déjà enregistrée${games - fresh > 1 ? 's' : ''}, ignorée${games - fresh > 1 ? 's' : ''})` : '';
-  if (!confirm(`Recevoir ${players.join(', ')} avec ${what}${dup} ?${note}`)) return;
-  const r = importBundle(bundle);
-  const parts = [];
-  if (r.added.length) parts.push(`${r.added.length} joueur${r.added.length > 1 ? 's' : ''} ajouté${r.added.length > 1 ? 's' : ''}`);
-  if (r.merged.length) parts.push(`${r.merged.length} fusionné${r.merged.length > 1 ? 's' : ''}`);
-  parts.push(`${r.games} partie${r.games > 1 ? 's' : ''} importée${r.games > 1 ? 's' : ''}`);
-  toast(parts.join(', '), 3000);
-  renderRoster();
-  renderStats();
-}
-
-function receive(players) {
-  sfx.add();
-  const twins = players.filter((p) => !rosterById(p.id) && roster.some((r) => sameName(r.name, p.name)));
-  const names = players.map((p) => p.name).join(', ');
-  const note = twins.length ? `\n\n${twins.map((p) => p.name).join(', ')} existe déjà ici : ce sera le même joueur (ses parties sont conservées).` : '';
-  if (!confirm(`Recevoir ${players.length > 1 ? 'ces joueurs' : 'ce joueur'} : ${names} ?${note}`)) return;
-  const { added, updated, merged } = receiveProfiles(players);
-  const parts = [];
-  if (added.length) parts.push(`${added.length} ajouté${added.length > 1 ? 's' : ''}`);
-  if (updated.length) parts.push(`${updated.length} mis à jour`);
-  if (merged.length) parts.push(`${merged.length} fusionné${merged.length > 1 ? 's' : ''}`);
-  toast(parts.join(', ') || 'Rien de nouveau', 2500);
-  renderRoster();
-  renderStats();
 }
 
 /* ---------- Backup file ---------- */
@@ -1104,9 +1072,7 @@ function importBackup(file) {
     try { backup = JSON.parse(reader.result); } catch (e) { /* not JSON */ }
     if (!backup || backup.app !== BACKUP_APP) { toast('Ce fichier n’est pas une sauvegarde des scores', 3000); return; }
     const date = backup.exportedAt ? new Date(backup.exportedAt).toLocaleString('fr-FR') : 'date inconnue';
-    if (!confirm(`Remplacer toutes les données de ce téléphone (joueurs, parties en cours, historique) par la sauvegarde du ${date} ?`)) return;
-    restoreBackup(backup);
-    location.reload();
+    openBackupChoice(backup, date);
   };
   reader.readAsText(file);
 }
@@ -1130,6 +1096,7 @@ $('#newGuestBtn').addEventListener('click', () => {
   renderRoster();
   $(`.player[data-id="${p.id}"]`).scrollIntoView({ block: 'nearest' });
 });
+$('#mergeBtn').addEventListener('click', openMerge);
 $('#delGroupBtn').addEventListener('click', () => {
   const g = loadGroups().find((x) => x.id === shownGroup);
   if (!confirm(`Supprimer le groupe ${g.name} ? Ses joueurs et leurs parties restent.`)) return;

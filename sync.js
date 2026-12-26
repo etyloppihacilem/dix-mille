@@ -131,47 +131,27 @@ function frameCollector() {
 
 /* ---------- Reading a bundle ---------- */
 
-// What the bundle would bring, before importing it.
-function previewBundle(bundle) {
-  const known = new Set(loadHistory().map((g) => g.gameId));
-  const fresh = bundle.g.filter((g) => !known.has(g[0])).length;
-  return { players: bundle.m.map((i) => bundle.p[i][1]), games: bundle.g.length, fresh };
-}
+/* What is received from another phone, from QR codes or from a backup file:
+     { players: [{ id, name, color, guest }],  everybody met in the games
+       shared: [ids],                          those joining the list of players
+       games: [records of the history],
+       groups: [{ id, name, members }] } */
 
-/* Imports the shared players (as profiles: same id on both phones, a
-   namesake here becoming that player) and every game not already known.
-   The other players of those games are matched by name with this phone's
-   players, otherwise kept in the games under their own name. */
-function importBundle(bundle) {
+function readBundle(bundle) {
   const players = bundle.p.map(([id, name, color, guest]) => ({ id, name: String(name).slice(0, 20), color: `#${color}`, ...(guest ? { guest: true } : {}) }));
-  const shared = bundle.m.map((i) => players[i]).filter(Boolean);
-  const profiles = receiveProfiles(shared);
-
-  const sharedIds = new Set(shared.map((q) => q.id));
-  const local = players.map((q) => {
-    if (sharedIds.has(q.id) || rosterById(q.id)) return q;
-    const twin = roster.find((r) => sameName(r.name, q.name));
-    return twin ? { ...q, id: twin.id, name: twin.name, color: twin.color } : q;
-  });
-
-  const history = loadHistory();
-  const known = new Set(history.map((g) => g.gameId));
-  let added = 0;
-  for (const [gameId, kind, minutes, flags, entries, winners, target, chipValue] of bundle.g) {
-    if (known.has(gameId)) continue;
+  const games = bundle.g.map(([gameId, kind, minutes, flags, entries, winners, target, chipValue]) => {
     const key = bundle.k[kind] || '';
     const rec = {
       gameId,
       game: key.startsWith('autre:') ? 'autre' : key,
       endedAt: minutes * 60000,
       players: entries.map(([pi, score, turns, team, dry]) => ({
-        id: local[pi].id, name: local[pi].name, color: local[pi].color, score,
+        ...players[pi], score,
         ...(turns ? { turns } : {}),
         ...(team != null && team >= 0 ? { team: bundle.s[team] } : {}),
         ...(dry ? { dry } : {}),
-        ...(local[pi].guest ? { guest: true } : {}),
       })),
-      winners: winners.map((pi) => local[pi].id),
+      winners: winners.map((pi) => players[pi].id),
     };
     if (key.startsWith('autre:')) rec.title = key.slice(6);
     if (target) rec.target = target;
@@ -179,13 +159,97 @@ function importBundle(bundle) {
     if (flags & 1) rec.lowWins = true;
     if (flags & 2) rec.mode = 'winner';
     if (flags & 4) rec.mode = 'points';
+    return rec;
+  });
+  return {
+    players,
+    shared: bundle.m.map((i) => players[i]).filter(Boolean).map((p) => p.id),
+    games,
+    groups: (bundle.r || []).map(([id, name, members]) => ({ id, name: String(name).slice(0, 20), members: members.map((i) => players[i].id) })),
+  };
+}
+
+// The players, finished games and groups of a backup file.
+function readBackup(backup) {
+  const get = (key) => {
+    try { const v = JSON.parse(backup.data[key]); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  };
+  const list = get(ROSTER_KEY).filter((p) => p && p.id && p.name);
+  const games = get(HISTORY_KEY).filter((g) => g && g.gameId && Array.isArray(g.players) && Array.isArray(g.winners));
+  const players = new Map(list.map((p) => [p.id, p]));
+  for (const g of games) for (const p of g.players) if (!players.has(p.id)) players.set(p.id, p);
+  return {
+    players: [...players.values()].map(({ id, name, color, guest }) => ({ id, name, color, ...(guest ? { guest: true } : {}) })),
+    shared: list.map((p) => p.id),
+    games,
+    groups: get(GROUPS_KEY),
+  };
+}
+
+// Games not already in the history.
+function freshGames(received) {
+  const known = new Set(loadHistory().map((g) => g.gameId));
+  return received.games.filter((g) => !known.has(g.gameId));
+}
+
+const importBundle = (bundle, choices) => importReceived(readBundle(bundle), choices);
+
+/* Imports the shared players (as profiles, see receiveProfiles) and every
+   game not already known. The other players of those games are matched the
+   same way with this phone's players (`choices`, else by name), otherwise
+   kept in the games under their own name. */
+function importReceived(received, choices = {}) {
+  const shared = new Set(received.shared);
+  const profiles = receiveProfiles(received.players.filter((p) => shared.has(p.id)), choices);
+  const past = new Set(loadHistory().flatMap((g) => g.players.map((p) => p.id)));
+  const local = new Map(); // received id -> id here
+  for (const p of received.players) {
+    let id = aliasOf(p.id);
+    // Already in the history under their own name: they keep it.
+    if (!shared.has(p.id) && !rosterById(id) && (p.id in choices || !past.has(id))) {
+      const same = twinOf(p, choices);
+      if (same) {
+        // Chosen by hand: remembered for the next time.
+        if (p.id in choices) remapPlayerId(p.id, same.id);
+        id = same.id;
+      }
+    }
+    local.set(p.id, id);
+  }
+
+  const history = loadHistory();
+  const fresh = freshGames(received);
+  for (const g of fresh) {
+    // Two players of a same game never become one.
+    const ids = new Map();
+    for (const { id } of g.players) {
+      const here = local.get(id) || id;
+      ids.set(id, [...ids.values()].includes(here) ? id : here);
+    }
+    const rec = {
+      ...g,
+      players: g.players.map((p) => {
+        const r = rosterById(ids.get(p.id));
+        const { guest, ...rest } = p;
+        return { ...rest, id: ids.get(p.id), ...(r ? { name: r.name, color: r.color } : {}), ...((r ? r.guest : guest) ? { guest: true } : {}) };
+      }),
+      winners: g.winners.map((id) => ids.get(id) || id),
+    };
+    if (g.paid) {
+      // Reimbursements are kept under "from>to:amount".
+      rec.paid = Object.fromEntries(Object.entries(g.paid).map(([key, v]) => {
+        const [from, rest] = key.split('>');
+        const [to, amount] = (rest || '').split(':');
+        return [`${ids.get(from) || from}>${ids.get(to) || to}:${amount}`, v];
+      }));
+    }
     history.push(rec);
-    known.add(gameId);
-    added++;
   }
   saveHistory(history);
-  if (Array.isArray(bundle.r)) receiveGroups(bundle.r.map(([id, name, members]) => ({ id, name: String(name).slice(0, 20), members: members.map((i) => local[i].id) })));
-  return { ...profiles, games: added, already: bundle.g.length - added };
+  if (received.groups.length) {
+    receiveGroups(received.groups.map((g) => ({ ...g, members: [...new Set(g.members.map((id) => local.get(id) || id))] })));
+  }
+  return { ...profiles, games: fresh.length, already: received.games.length - fresh.length };
 }
 
 /* Merges the groups of another phone: same id or same name, same group, with
