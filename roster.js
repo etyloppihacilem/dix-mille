@@ -2,8 +2,8 @@
 
 /* Players shared by every game, and the history of finished games used for
    the global statistics. Each game keeps its own copy of {id, name, color}
-   for its players, kept in sync with this roster by id. Players
-   and games saved before version 49 may carry a `guest` mark, now ignored. */
+   for its players, kept in sync with this roster by id. A guest player
+   ({guest: true}) plays like the others but stays out of the global stats. */
 
 const ROSTER_KEY = 'roster-v1';
 const HISTORY_KEY = 'history-v1';
@@ -35,19 +35,25 @@ const saveRoster = () => saveJSON(ROSTER_KEY, roster);
 const rosterById = (id) => roster.find((p) => p.id === id);
 const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-function newRosterPlayer(name) {
+function newRosterPlayer(name, guest = false) {
   let n = roster.length + 1;
   while (!name && roster.some((p) => sameName(p.name, `Joueur ${n}`))) n++;
   const p = { id: uid(), name: name || `Joueur ${n}`, color: freeColor(roster) };
+  if (guest) p.guest = true;
   roster.push(p);
   saveRoster();
   return p;
 }
 
-// The first `count` players (created if needed), for a new game.
+// The first `count` regular players (created if needed), for a new game.
 function defaultRosterPlayers(count = 2) {
-  while (roster.length < count) newRosterPlayer();
-  return roster.slice(0, count);
+  while (roster.filter((p) => !p.guest).length < count) newRosterPlayer();
+  return roster.filter((p) => !p.guest).slice(0, count);
+}
+
+function newGuest() {
+  const name = prompt('Nom de l’invité (il ne compte pas dans les statistiques globales) :');
+  return name && name.trim() ? newRosterPlayer(name.trim().slice(0, 20), true) : null;
 }
 
 /* ---------- Groups ---------- */
@@ -186,11 +192,11 @@ function pushToRoster(players) {
 }
 
 /* Chips of the roster players not yet in the game, to add them in one tap,
-   after the group filter if there are groups, and followed by a button creating
-   a new player. */
-function renderRosterPicker(box, inGame, onPick, onNew) {
+   after the group filter if there are groups, and followed by buttons
+   creating a new player or a guest. */
+function renderRosterPicker(box, inGame, onPick, onNew, onGuest) {
   box.textContent = '';
-  appendGroupFilter(box, () => renderRosterPicker(box, inGame, onPick, onNew));
+  appendGroupFilter(box, () => renderRosterPicker(box, inGame, onPick, onNew, onGuest));
   const ids = new Set(inGame.map((p) => p.id));
   const others = filteredRoster().filter((p) => !ids.has(p.id));
   if (others.length) {
@@ -202,7 +208,7 @@ function renderRosterPicker(box, inGame, onPick, onNew) {
   for (const p of others) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'chip roster-chip';
+    b.className = 'chip roster-chip' + (p.guest ? ' guest' : '');
     b.style.setProperty('--pc', p.color);
     b.textContent = p.name;
     b.addEventListener('click', () => onPick(p));
@@ -221,7 +227,12 @@ function renderRosterPicker(box, inGame, onPick, onNew) {
   add.className = 'chip roster-new';
   add.textContent = '+ Nouveau joueur';
   add.addEventListener('click', onNew);
-  box.append(add);
+  const guest = document.createElement('button');
+  guest.type = 'button';
+  guest.className = 'chip roster-new';
+  guest.textContent = '+ Invité';
+  guest.addEventListener('click', onGuest);
+  box.append(add, guest);
 }
 
 /* ---------- History of finished games ---------- */
@@ -235,7 +246,9 @@ function recordGame(rec) {
   const h = loadHistory();
   const i = h.findIndex((r) => r.gameId === rec.gameId);
   const endedAt = i >= 0 ? h[i].endedAt : Date.now();
-  const full = { ...rec, endedAt };
+  // Guests are remembered as such, even if they leave the roster later.
+  const players = rec.players.map((p) => (rosterById(p.id)?.guest ? { ...p, guest: true } : p));
+  const full = { ...rec, players, endedAt };
   if (i >= 0) {
     if (JSON.stringify(h[i]) === JSON.stringify(full)) return;
     h[i] = full;
@@ -288,7 +301,7 @@ const PROFILE_PREFIX = 'FDS1:';
 
 // Text of the QR code carrying these players.
 function encodeProfiles(players) {
-  return PROFILE_PREFIX + JSON.stringify(players.map((p) => ({ i: p.id, n: p.name, c: p.color })));
+  return PROFILE_PREFIX + JSON.stringify(players.map((p) => ({ i: p.id, n: p.name, c: p.color, ...(p.guest ? { g: 1 } : {}) })));
 }
 
 // Players read from a QR code, or null if it is not one of ours.
@@ -298,7 +311,7 @@ function decodeProfiles(text) {
     const list = JSON.parse(text.slice(PROFILE_PREFIX.length));
     if (!Array.isArray(list)) return null;
     const ok = list.filter((p) => p && typeof p.i === 'string' && typeof p.n === 'string' && /^#[0-9a-f]{6}$/i.test(p.c));
-    return ok.map((p) => ({ id: p.i, name: p.n.slice(0, 20), color: p.c }));
+    return ok.map((p) => ({ id: p.i, name: p.n.slice(0, 20), color: p.c, ...(p.g ? { guest: true } : {}) }));
   } catch (e) {
     return null;
   }
@@ -325,6 +338,7 @@ function receiveProfiles(players) {
     const known = rosterById(p.id);
     if (known) {
       Object.assign(known, { name: p.name, color: p.color });
+      if (p.guest) known.guest = true; else delete known.guest;
       updated.push(p.name);
       continue;
     }

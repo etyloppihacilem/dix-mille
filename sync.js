@@ -5,7 +5,7 @@
 
    Bundle (before compression), every repeated string stored once:
      { v: 2,
-       p: [[id, name, 'rrggbb', 0], …],           players met in the games
+       p: [[id, name, 'rrggbb', guest 0|1], …],   players met in the games
        m: [index in p, …],                         players being shared
        k: ['yams', 'autre:Tarot', …],              kinds of games
        s: ['Alice & Chloé', …],                    scoppa team names
@@ -41,7 +41,8 @@ function buildBundle(sharedIds, everything = false) {
     const r = rosterById(q.id);
     const name = r ? r.name : q.name;
     const color = (r ? r.color : q.color) || '#888888';
-    return idx(p, pIdx, q.id, [q.id, name, color.replace('#', ''), 0]);
+    const guest = r ? !!r.guest : !!q.guest;
+    return idx(p, pIdx, q.id, [q.id, name, color.replace('#', ''), guest ? 1 : 0]);
   };
   for (const id of sharedIds) player({ id });
   const g = games.map((game) => {
@@ -142,7 +143,7 @@ function previewBundle(bundle) {
    The other players of those games are matched by name with this phone's
    players, otherwise kept in the games under their own name. */
 function importBundle(bundle) {
-  const players = bundle.p.map(([id, name, color]) => ({ id, name: String(name).slice(0, 20), color: `#${color}` }));
+  const players = bundle.p.map(([id, name, color, guest]) => ({ id, name: String(name).slice(0, 20), color: `#${color}`, ...(guest ? { guest: true } : {}) }));
   const shared = bundle.m.map((i) => players[i]).filter(Boolean);
   const profiles = receiveProfiles(shared);
 
@@ -168,6 +169,7 @@ function importBundle(bundle) {
         ...(turns ? { turns } : {}),
         ...(team != null && team >= 0 ? { team: bundle.s[team] } : {}),
         ...(dry ? { dry } : {}),
+        ...(local[pi].guest ? { guest: true } : {}),
       })),
       winners: winners.map((pi) => local[pi].id),
     };

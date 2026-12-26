@@ -879,7 +879,10 @@ function render() {
       onChange: save, onRemove: removePlayer, rerender: render,
       removeText: (p) => (notStarted() || gameOver() ? null : `Retirer ${p.name} de cette partie ? Ses ${plural(p.stack, 'jeton')} sortent du jeu.`),
     });
-    renderRosterPicker($('#rosterPicker'), state.players, (r) => addPlayer(r), () => addPlayer(newRosterPlayer(), true));
+    renderRosterPicker($('#rosterPicker'), state.players, (r) => addPlayer(r), () => addPlayer(newRosterPlayer(), true), () => {
+      const g = newGuest();
+      if (g) addPlayer(g);
+    });
     renderChoices($('#buyinChoices'), BUYIN_CHOICES, state.buyin, fmt, setBuyin, async () => {
       const v = await askNumber({ title: 'Cave de départ', unit: 'jetons', value: state.buyin, max: 99999 });
       if (v) setBuyin(Math.round(v));

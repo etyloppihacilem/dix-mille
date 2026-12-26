@@ -149,6 +149,9 @@ nom de jeu dans le détail par jeu.
 - **Graphiques** : victoires cumulées, indice de chacun au fil des parties (ligne de la
   moyenne), activité (parties par jour, semaine ou mois), parties par jeu, et tableau
   des duels (victoires–défaites de chaque joueur face à chaque autre).
+- **Invités** (« + Invité » dans un jeu ou dans « Gérer les joueurs », ou bouton « Invité » d'un
+  joueur) : ils jouent normalement mais ne comptent pas dans les statistiques globales,
+  même dans le classement d'un groupe dont ils feraient partie.
 - **Groupes** (facultatifs, désactivés et invisibles par défaut : accueil → Réglages →
   « Plus de réglages ») : des groupes de joueurs (Famille, Amis…) composés dans « Gérer les
   joueurs ». Un joueur peut être dans plusieurs groupes ou dans aucun. Chaque jeu filtre

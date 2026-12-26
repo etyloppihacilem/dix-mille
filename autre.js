@@ -106,7 +106,7 @@ function renderPlayers() {
       else draft.players.push(p.id);
       saveDraft();
       render();
-    }, 'roster-chip');
+    }, 'roster-chip' + (p.guest ? ' guest' : ''));
     b.style.setProperty('--pc', p.color);
     box.append(b);
   }
@@ -121,6 +121,7 @@ function renderPlayers() {
     const name = prompt('Nom du nouveau joueur :');
     return name && name.trim() ? newRosterPlayer(name.trim()) : null;
   });
+  add('+ Invité', newGuest);
 }
 
 function renderResult() {

@@ -332,7 +332,10 @@ function render() {
       onChange: save, onRemove: removePlayer, rerender: render,
       removeText: (p) => (notStarted() || gameOver() ? null : `Retirer ${p.name} de cette partie ? Sa feuille sera effacée.`),
     });
-    renderRosterPicker($('#rosterPicker'), state.players, (r) => addPlayer(r), () => addPlayer(newRosterPlayer(), true));
+    renderRosterPicker($('#rosterPicker'), state.players, (r) => addPlayer(r), () => addPlayer(newRosterPlayer(), true), () => {
+      const g = newGuest();
+      if (g) addPlayer(g);
+    });
   }
   else renderGrid();
   renderEntry();

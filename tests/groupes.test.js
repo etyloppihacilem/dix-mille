@@ -26,7 +26,7 @@ function serve() {
 }
 
 const COLORS = ['#e53935', '#1e88e5', '#43a047', '#8e24aa', '#fb8c00', '#00897b'];
-// Zoé and Yann were guests before version 49.
+// Zoé and Yann are guests.
 const ROSTER = ['Alice', 'Bob', 'Chloé', 'David', 'Emma', 'Farid', 'Zoé', 'Yann']
   .map((name, i) => ({ id: `p${i}`, name, color: COLORS[i % COLORS.length], ...(i > 5 ? { guest: true } : {}) }));
 const game = (i, ids) => ({
@@ -69,25 +69,63 @@ const PAGES = ['index', 'joueurs', 'dix-mille', 'flechettes', 'yams', 'scoppa', 
   const noSideScroll = async (pg, what) => assert(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.body.scrollWidth <= innerWidth), `${what} déborde`);
   const test = async (name, fn) => { await fn(); console.log(`ok - ${name}`); };
 
-  await test('off: no page mentions groups or guests, even with groups kept', async () => {
+  await test('off: no page mentions groups, even with groups kept', async () => {
     for (const groups of [undefined, GROUPS]) {
       for (const p of PAGES) {
         const pg = await open(`${p}.html`, { groups, on: false });
         if (await pg.locator('#editBtn').count()) await edit(pg);
         if (p === 'joueurs') await pg.tap('#managePill');
         const text = await pg.locator('body').innerText();
-        assert(!/groupe|famille|invité/i.test(text), `${p} : ${text.match(/.*(groupe|famille|invité).*/i)}`);
+        assert(!/groupe|famille/i.test(text), `${p} : ${text.match(/.*(groupe|famille).*/i)}`);
         await pg.context().close();
       }
     }
   });
 
-  await test('former guests are ordinary players, their games kept', async () => {
+  await test('guests: old marks still hold, out of the statistics, turned on and off', async () => {
     const pg = await open('joueurs.html');
-    const stats = await pg.locator('#globalStats').innerText();
-    assert(stats.includes('Zoé') && stats.includes('Yann') && stats.includes('7 parties'));
-    await shot(pg, '0-sans-groupes.png');
+    const stats = () => pg.locator('#globalStats').innerText();
+    const ranked = async () => (await pg.locator('#globalStats table').first().innerText());
+    assert((await stats()).includes('7 parties'));
+    assert(!/Zoé|Yann/.test(await ranked()));
+    await shot(pg, '0-stats.png');
+    await pg.tap('#managePill');
+    await shot(pg, '8-gerer.png');
+    await chip(pg, '.player[data-id="p6"] .roster-extra', 'Invité').tap();
+    await pg.tap('#rosterClose');
+    assert(/Zoé/.test(await ranked()) && !/Yann/.test(await ranked()));
+    // A guest in a group is not ranked there either.
+    await pg.evaluate(() => {
+      setGroupsOn(true);
+      saveGroups([{ id: 'g', name: 'G', members: ['p0', 'p1', 'p7'] }]);
+      localStorage.setItem('joueurs-group', 'g');
+      renderStats();
+    });
+    assert(!/Yann|Zoé/.test(await ranked()) && /Bob/.test(await ranked()));
+    // Sent to another phone, guests stay guests.
+    const got = await pg.evaluate(() => {
+      const { bundle } = buildBundle(roster.map((p) => p.id), true);
+      localStorage.clear();
+      roster = [];
+      importBundle(bundle);
+      return roster.filter((p) => p.guest).map((p) => p.name);
+    });
+    assert.deepEqual(got, ['Yann']);
     await pg.context().close();
+  });
+
+  await test('guests added from a game', async () => {
+    for (const p of ['dix-mille', 'flechettes', 'yams', 'poker', 'scoppa', 'autre']) {
+      const pg = await open(`${p}.html`, { groups: GROUPS });
+      if (p !== 'autre') await edit(pg);
+      pg.answer = 'Tonton';
+      await pg.locator('button', { hasText: '+ Invité' }).tap();
+      assert.deepEqual(await pg.evaluate(() => { const r = roster.at(-1); return [r.name, r.guest]; }), ['Tonton', true], p);
+      assert((await pg.locator('body').innerText()).includes('Tonton') || await pg.evaluate(() => state.players.at(-1).name === 'Tonton'));
+      await noSideScroll(pg, p);
+      await shot(pg, `9-${p}.png`);
+      await pg.context().close();
+    }
   });
 
   await test('turn on, make a group, add and delete', async () => {

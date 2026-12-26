@@ -787,7 +787,8 @@ body.home { overflow-y: auto; }
 .roster-sheet .stats-head, .roster-sheet .btn-row { flex: none; }
 .roster-sheet .roster-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 10px -6px; padding: 2px 6px; }
 
-/* ---- Sharing, backup ---- */
+/* ---- Guests, sharing, backup ---- */
+.roster-chip.guest { border: 1px dashed var(--muted); font-style: italic; }
 .roster-picker .chip-row, #who .chip-row { flex: 0 0 100%; min-width: 0; margin: 0; padding: 2px 2px 6px; }
 .roster-sheet #groupTabs { flex: none; }
 .group-name { flex: none; width: 100%; padding: 10px 12px; border-radius: 10px; background: var(--surface); }

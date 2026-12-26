@@ -25,7 +25,8 @@ function readStatsGroup() {
   try { id = localStorage.getItem('joueurs-group'); } catch (e) { /* ignore */ }
   statsGroup = activeGroups().find((g) => g.id === id) || null;
 }
-const outsider = (p) => !!statsGroup && !statsGroup.members.includes(p.id);
+// Guests are never ranked; with a group selected, neither are the others.
+const outsider = (p) => who(p).guest || (!!statsGroup && !statsGroup.members.includes(p.id));
 // A game counts for a group when at least two of its members played it.
 const ofGroup = (g) => !statsGroup || g.players.filter((p) => !outsider(p)).length > 1;
 
@@ -60,8 +61,8 @@ const el = (tag, cls, text) => {
 const who = (p) => {
   const r = rosterById(p.id);
   return r
-    ? { id: p.id, name: r.name, color: r.color }
-    : { id: p.id, name: p.name, color: p.color };
+    ? { id: p.id, name: r.name, color: r.color, guest: !!r.guest }
+    : { id: p.id, name: p.name, color: p.color, guest: !!p.guest };
 };
 
 // Sides of a game: one per player, or one per team at the scoppa.
@@ -102,7 +103,7 @@ function renderGameFilter(box) {
 
 function renderStatsGroups(box) {
   readStatsGroup();
-  const groups = activeGroups().filter((g) => g.members.length > 1 || g === statsGroup);
+  const groups = activeGroups().filter((g) => g.members.filter((id) => rosterById(id) && !rosterById(id).guest).length > 1 || g === statsGroup);
   if (!groups.length) return;
   const row = chipRow([['all', 'Tout le monde'], ...groups.map((g) => [g.id, g.name])], statsGroup ? statsGroup.id : 'all', (key) => {
     try { localStorage.setItem('joueurs-group', key); } catch (e) { /* ignore */ }
@@ -192,7 +193,7 @@ function drawStats(minGames) {
     return;
   }
 
-  // Per player totals (with a group selected, only its members).
+  // Per player totals (guests play but are not ranked).
   const per = new Map();
   const get = (p) => {
     const w = who(p);
@@ -220,6 +221,10 @@ function drawStats(minGames) {
   for (const s of per.values()) s.index = (s.wins + 1) / (s.expected + 1);
   const players = [...per.values()].sort((a, b) => b.index - a.index || b.wins - a.wins);
   const n = list.length;
+  if (!players.length) {
+    box.append(el('p', 'empty', `${n} partie${n > 1 ? 's' : ''}, mais seulement entre invités.`));
+    return;
+  }
   const pct = (s) => `${Math.round((100 * s.wins) / s.played)} %`;
   const dec = (v, d) => v.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
 
@@ -250,7 +255,7 @@ function drawStats(minGames) {
       ['Victoires attendues', ...players.map((s) => dec(s.expected, 1))],
     ],
   }));
-  rank.append(el('p', 'stats-note', 'Indice = victoires ÷ victoires attendues au hasard, selon le nombre d’adversaires de chaque partie, en comptant une partie moyenne de plus pour ne pas favoriser ceux qui ont peu joué. 1 = dans la moyenne.'
+  rank.append(el('p', 'stats-note', 'Indice = victoires ÷ victoires attendues au hasard, selon le nombre d’adversaires de chaque partie, en comptant une partie moyenne de plus pour ne pas favoriser ceux qui ont peu joué. 1 = dans la moyenne. Les invités ne sont pas classés.'
     + (statsGroup ? ` Seuls les joueurs du groupe ${statsGroup.name} sont classés, sur les parties où au moins deux d’entre eux ont joué.` : '')));
   box.append(rank);
 
@@ -857,7 +862,7 @@ function renderGroup(group) {
   const chips = el('div', 'chips');
   for (const p of roster) {
     const on = group.members.includes(p.id);
-    const b = el('button', 'chip roster-chip' + (on ? ' on' : ''), p.name);
+    const b = el('button', 'chip roster-chip' + (on ? ' on' : '') + (p.guest ? ' guest' : ''), p.name);
     b.type = 'button';
     b.style.setProperty('--pc', p.color);
     b.setAttribute('aria-pressed', on);
@@ -873,6 +878,7 @@ function renderRoster() {
   $('#players').hidden = !!group;
   $('#groupView').hidden = !group;
   $('#delGroupBtn').hidden = !group;
+  $('#newGuestBtn').hidden = !!group;
   if (group) { renderGroup(group); return; }
   renderPlayerEditor($('#players'), roster, {
     onChange: saveRoster,
@@ -890,7 +896,16 @@ function renderRoster() {
       qr.type = 'button';
       qr.setAttribute('aria-label', `QR code de ${p.name}`);
       qr.addEventListener('click', () => showQr([p]));
-      box.append(qr);
+      const guest = el('button', 'mini-btn' + (p.guest ? ' on' : ''), 'Invité');
+      guest.type = 'button';
+      guest.title = 'Un invité joue normalement mais ne compte pas dans les statistiques globales';
+      guest.setAttribute('aria-pressed', !!p.guest);
+      guest.addEventListener('click', () => {
+        if (p.guest) delete p.guest; else p.guest = true;
+        saveRoster();
+        renderRoster();
+      });
+      box.append(guest, qr);
       return box;
     },
   });
@@ -1108,6 +1123,12 @@ $('#newPlayerBtn').addEventListener('click', () => {
   const p = newRosterPlayer();
   renderRoster();
   focusName(p.id);
+});
+$('#newGuestBtn').addEventListener('click', () => {
+  const p = newGuest();
+  if (!p) return;
+  renderRoster();
+  $(`.player[data-id="${p.id}"]`).scrollIntoView({ block: 'nearest' });
 });
 $('#delGroupBtn').addEventListener('click', () => {
   const g = loadGroups().find((x) => x.id === shownGroup);

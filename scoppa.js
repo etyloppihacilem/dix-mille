@@ -391,7 +391,11 @@ function toggleMember(team, pid) {
 function newPlayer() {
   const name = prompt('Nom du nouveau joueur :');
   if (name == null) return;
-  const p = newRosterPlayer(name.trim());
+  showNewPlayer(newRosterPlayer(name.trim()));
+}
+
+// A new player is in no group: makes sure the group filter does not hide them.
+function showNewPlayer(p) {
   if (!filteredRoster().includes(p)) setGroupFilter('all');
   render();
 }
@@ -415,7 +419,7 @@ function renderTeamEditor(box) {
     for (const r of roster) {
       if (!offered.includes(r) && !t.members.includes(r.id)) continue;
       const other = state.players.find((o) => o !== t && o.members.includes(r.id));
-      const b = el('button', 'chip roster-chip' + (t.members.includes(r.id) ? ' on' : '') + (other ? ' taken' : ''), r.name);
+      const b = el('button', 'chip roster-chip' + (t.members.includes(r.id) ? ' on' : '') + (other ? ' taken' : '') + (r.guest ? ' guest' : ''), r.name);
       b.type = 'button';
       b.style.setProperty('--pc', r.color);
       b.addEventListener('click', () => toggleMember(t, r.id));
@@ -432,7 +436,10 @@ function renderTeamEditor(box) {
   const np = el('button', 'chip roster-new', '+ Nouveau joueur');
   np.type = 'button';
   np.addEventListener('click', newPlayer);
-  add.append(nt, np);
+  const ng = el('button', 'chip roster-new', '+ Invité');
+  ng.type = 'button';
+  ng.addEventListener('click', () => { const g = newGuest(); if (g) showNewPlayer(g); });
+  add.append(nt, np, ng);
   box.append(add);
 }
 
