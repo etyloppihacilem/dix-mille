@@ -52,6 +52,11 @@
       <button id="redoBtn" class="mode-btn" type="button" hidden>↷ Rétablir</button>
       <button id="modeBtn" class="mode-btn" type="button">Corriger</button>
     </div>
+    <div id="rollsLine" class="rolls-line" hidden>
+      <span id="rollsList" class="rolls-list"></span>
+      <strong id="rollsSum"></strong>
+    </div>
+    <div id="quickRolls" class="quick-rolls" aria-label="Lancers courants" hidden></div>
     <div class="keypad" id="keypad">
       <button data-k="1">1</button>
       <button data-k="2">2</button>
@@ -61,6 +66,7 @@
       <button data-k="5">5</button>
       <button data-k="6">6</button>
       <button data-k="sign" class="fn" aria-label="Changer le signe">±</button>
+      <button data-k="roll" class="fn roll" aria-label="Ajouter le lancer" hidden>+</button>
       <button data-k="7">7</button>
       <button data-k="8">8</button>
       <button data-k="9">9</button>
@@ -68,11 +74,17 @@
       <button data-k="00">00</button>
       <button data-k="0">0</button>
       <button data-k="ok" class="ok">Valider</button>
+      <button data-k="miss" class="miss" hidden>✗ Raté</button>
+      <button data-k="made" class="ok made" hidden>✓ Fait</button>
     </div>
   </section>
 
   <section id="editPanel" class="panel edit-panel" hidden>
     <div id="rosterPicker" class="chips roster-picker"></div>
+    <div class="target-row">
+      <span>Saisie</span>
+      <div id="rollsChoice" class="chips"></div>
+    </div>
     <button id="statsBtn" class="wide-btn" type="button">📊 Statistiques de la partie</button>
     <button id="newGameBtn" class="wide-btn danger" type="button">Nouvelle partie (scores à 0)</button>
     <button id="doneBtn" class="wide-btn primary" type="button">Jouer</button>
@@ -80,7 +92,7 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script>window.GAME = { game: 'dix-mille', storageKey: 'dix-mille-state-v1', target: 10000, ranks: true, defaultName: 'Joueur', maxDigits: 6 };</script>
+  <script>window.GAME = { game: 'dix-mille', storageKey: 'dix-mille-state-v1', target: 10000, ranks: true, rolls: true, defaultName: 'Joueur', maxDigits: 6 };</script>
   <script src="common.js"></script>
   <script src="roster.js"></script>
   <script src="stats.js"></script>

@@ -11,6 +11,10 @@ La page d'accueil propose les jeux suivants :
   la même place, et la liste reste dans l'ordre du tour.
 - Pavé numérique toujours affiché en bas : on tape la valeur, **Valider** l'ajoute
   au score et passe automatiquement au joueur suivant (valider à vide = 0, tour raté).
+- Saisie *Lancer par lancer* (bouton *Joueurs*, réglage « Saisie », désactivée par défaut) : on tape
+  chaque lancer puis **+** (ou, en un appui, une touche rapide de 50 à 1000), le total du tour s'affiche au-dessus du pavé, et **✓ Fait** l'enregistre ou
+  **✗ Raté** met 0, avant de passer au suivant. `⌫` et `↶` reprennent le dernier lancer ; annuler un tour
+  validé rend ses lancers. Test : `tests/addition.test.js`.
 - Toucher un joueur le sélectionne (la rotation reprend à partir de lui).
 - Toucher le **score** d'un joueur (ou le bouton *Corriger*) permet de fixer son score à la main.
 - `±` pour une valeur négative, `↶` pour annuler la dernière action, puis « ↷ Rétablir » pour la refaire.

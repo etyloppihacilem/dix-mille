@@ -269,7 +269,7 @@ function unrecordGame(gameId) {
 const BACKUP_KEYS = [
   ROSTER_KEY, HISTORY_KEY, GROUPS_KEY, GROUPS_ON_KEY, GROUP_FILTER_KEY, ALIASES_KEY, 'joueurs-group',
   'dix-mille-state-v1', 'yams-state-v1', 'scoppa-state-v1', 'flechettes-state-v1', 'poker-state-v1',
-  'dix-mille-sound', 'dix-mille-wake', 'joueurs-period', 'joueurs-game', 'keypad-layout', 'theme', 'autre-draft-v1',
+  'dix-mille-sound', 'dix-mille-wake', 'dix-mille-rolls', 'joueurs-period', 'joueurs-game', 'keypad-layout', 'theme', 'autre-draft-v1',
 ];
 const BACKUP_APP = 'feuilles-de-score';
 

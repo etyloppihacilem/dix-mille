@@ -3,6 +3,7 @@
 /* Running-total score sheet (dix-mille, fléchettes). Configured by window.GAME:
    storageKey, ranks (live standing shown on each player), target (winning score), targetChoices (optional list the
    players can pick from), defaultName, maxDigits, countdown.
+   With rolls, the players may choose to enter a turn roll by roll (see below).
    With countdown, `target` is the starting score and each volley is taken
    off it: the first to land exactly on 0 wins, going below 0 is a bust. */
 
@@ -15,9 +16,25 @@ const GAME = {
   countdown: false,
   maxVolley: 180,
   ranks: false,
+  rolls: false,
   ...window.GAME,
 };
 const CD = GAME.countdown;
+
+/* Entry of a turn: its total in one go (default), or roll by roll: each roll
+   is added to the turn, then ✓ banks their sum and ✗ scores 0. */
+const QUICK_ROLLS = [50, 100, 150, 200, 300, 500, 1000]; // one tap each
+const ROLLS_KEY = 'dix-mille-rolls';
+let rollsOn = false;
+try { rollsOn = GAME.rolls && localStorage.getItem(ROLLS_KEY) === '1'; } catch (e) { /* ignore */ }
+
+function setRollsOn(on) {
+  rollsOn = on;
+  try {
+    if (on) localStorage.setItem(ROLLS_KEY, '1');
+    else localStorage.removeItem(ROLLS_KEY);
+  } catch (e) { /* ignore */ }
+}
 
 /* ---------- State ---------- */
 
@@ -35,6 +52,7 @@ function defaultState() {
     mode: 'add',               // 'add' = ajouter au score, 'set' = corriger le score
     input: '',
     negative: false,
+    rolls: {},                 // rolls of the turns under way, by player id
     target: GAME.target,
     history: [],
     redo: [],
@@ -117,6 +135,10 @@ const gameOver = () => state.recordKept || isDone();
 const notStarted = () => !state.log.length && state.players.every((p) => p.score === startScore());
 
 const byId = (id) => state.players.find((p) => p.id === id);
+const rollsOf = (id) => state.rolls[id] || [];
+const sum = (list) => list.reduce((a, b) => a + b, 0);
+// The keypad is entering rolls (not a turn total, nor a corrected score).
+const rolling = () => rollsOn && state.mode === 'add';
 const indexOf = (id) => state.players.findIndex((p) => p.id === id);
 
 function ensureIds() {
@@ -134,6 +156,7 @@ function capture() {
   return {
     scores: state.players.map((p) => [p.id, p.score, p.last]),
     turnId: state.turnId,
+    rolls: structuredClone(state.rolls),
   };
 }
 
@@ -143,6 +166,7 @@ function restore(h) {
     if (p) { p.score = score; p.last = last; }
   }
   state.turnId = h.turnId;
+  state.rolls = h.rolls || {};
   ensureIds();
   state.selectedId = state.turnId;
   state.mode = 'add';
@@ -191,13 +215,22 @@ function press(k) {
     case 'back':
       sfx.key();
       if (state.input) state.input = state.input.slice(0, -1);
+      else if (rolling()) dropRoll();
       else state.negative = false;
       break;
     case 'sign':
       sfx.key();
       state.negative = !state.negative;
       break;
+    case 'roll':
+      addRoll();
+      break;
+    case 'made':
+    case 'miss':
+      endTurn(k === 'made');
+      break;
     case 'undo':
+      if (rolling() && dropRoll()) { sfx.undo(); clearInput(); toast('Lancer annulé'); break; }
       if (state.history.length) sfx.undo();
       undo();
       break;
@@ -214,6 +247,70 @@ function press(k) {
   }
   save();
   render();
+}
+
+// Moves the points being typed, if any, to the rolls of the turn.
+function takeRoll() {
+  const v = inputValue();
+  if (!v) return false;
+  state.rolls[state.selectedId] = [...rollsOf(state.selectedId), v];
+  clearInput();
+  return true;
+}
+
+function addRoll() {
+  if (!rolling()) return;
+  if (!takeRoll()) { clearInput(); toast('Tape les points du lancer'); return; }
+  state.redo = [];
+  sfx.set();
+}
+
+// A usual roll, in one tap (after the one being typed, if any).
+function quickRoll(v) {
+  if (editing || !rolling() || !byId(state.selectedId)) return;
+  takeRoll();
+  state.input = String(v);
+  addRoll();
+  save();
+  render();
+}
+
+// Removes the last roll of the turn; false if there was none.
+function dropRoll() {
+  const list = rollsOf(state.selectedId);
+  if (!list.length) return false;
+  if (list.length > 1) state.rolls[state.selectedId] = list.slice(0, -1);
+  else delete state.rolls[state.selectedId];
+  return true;
+}
+
+// The player stops and banks the turn (made), or loses all of it. The rolls
+// are part of the snapshot: undoing brings them back, to choose again.
+function endTurn(made) {
+  const p = byId(state.selectedId);
+  if (!p || !rolling()) return;
+  takeRoll();
+  const total = sum(rollsOf(p.id));
+  if (made && !total) { clearInput(); toast('Tape les points du lancer, ou ✗ Raté'); return; }
+  scoreTurn(p, made ? total : 0);
+  if (!made && total) toast(`${p.name} perd ${fmt(total)} points`);
+  clearInput();
+  scrollToSelected = true;
+}
+
+// Records a turn (dix-mille) and moves on to the next player.
+function scoreTurn(p, v) {
+  snapshot();
+  delete state.rolls[p.id];
+  const before = p.score;
+  p.score += v;
+  p.last = v;
+  state.log.push({ pid: p.id, v, kind: 'add' });
+  if (before < target() && p.score >= target()) { sfx.win(); toast(`${p.name} atteint ${fmt(target())} !`, 2500); }
+  else if (v === 0) sfx.zero();
+  else sfx.add();
+  state.turnId = nextId(p.id);
+  state.selectedId = state.turnId;
 }
 
 function validate() {
@@ -254,17 +351,7 @@ function validate() {
     state.turnId = nextId(p.id);
     state.selectedId = state.turnId;
   } else {
-    snapshot();
-    const v = inputValue();
-    const before = p.score;
-    p.score += v;
-    p.last = v;
-    state.log.push({ pid: p.id, v, kind: 'add' });
-    if (before < target() && p.score >= target()) { sfx.win(); toast(`${p.name} atteint ${fmt(target())} !`, 2500); }
-    else if (v === 0) sfx.zero();
-    else sfx.add();
-    state.turnId = nextId(p.id);
-    state.selectedId = state.turnId;
+    scoreTurn(p, inputValue());
   }
   clearInput();
   scrollToSelected = true;
@@ -414,6 +501,7 @@ function removePlayer(id) {
   if (gameOver()) state.recordKept = true;
   if (state.turnId === id && state.players.length > 1) state.turnId = nextId(id);
   state.players.splice(indexOf(id), 1);
+  delete state.rolls[id];
   ensureIds();
   state.selectedId = state.turnId;
   save();
@@ -429,6 +517,7 @@ function newGame() {
   state.history = [];
   state.redo = [];
   state.log = [];
+  state.rolls = {};
   state.turnId = state.selectedId = state.players[0]?.id ?? null;
   state.mode = 'add';
   clearInput();
@@ -471,6 +560,7 @@ function render() {
       if (g) addPlayer(g);
     });
     renderTargetChoices();
+    renderRollsChoice();
   } else {
     renderList();
   }
@@ -493,6 +583,20 @@ function renderTargetChoices() {
       save();
       renderTargetChoices();
     });
+    box.append(b);
+  }
+}
+
+function renderRollsChoice() {
+  const box = $('#rollsChoice');
+  if (!box) return;
+  box.textContent = '';
+  for (const [on, label] of [[false, 'Total du tour'], [true, 'Lancer par lancer']]) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip' + (rollsOn === on ? ' on' : '');
+    b.textContent = label;
+    b.addEventListener('click', () => { setRollsOn(on); renderRollsChoice(); });
     box.append(b);
   }
 }
@@ -555,7 +659,8 @@ function renderList() {
       if (state.mode === 'set') box.textContent = '= ' + (state.negative ? '−' : '') + digits;
       else box.textContent = (CD || state.negative ? '− ' : '+ ') + digits;
     } else {
-      box.textContent = '+';
+      const pending = rollsOn ? sum(rollsOf(p.id)) : 0;
+      box.textContent = pending ? `+ ${fmt(pending)}` : '+';
     }
 
     row.append(dot, name, score, box);
@@ -570,8 +675,27 @@ function renderList() {
   }
 }
 
+// Keys and line of the roll by roll entry: ± gives way to +, and Valider to
+// ✗ Raté / ✓ Fait, so that the keypad keeps its shape and height.
+function renderRolls(p) {
+  if (!GAME.rolls) return;
+  const on = rolling();
+  for (const k of ['sign', 'ok']) $(`#keypad [data-k="${k}"]`).hidden = on;
+  for (const k of ['roll', 'miss', 'made']) $(`#keypad [data-k="${k}"]`).hidden = !on;
+  $('#rollsLine').hidden = $('#quickRolls').hidden = !on || !p;
+  if (!on || !p) return;
+  const typed = inputValue();
+  const list = [...rollsOf(p.id), ...(typed ? [typed] : [])];
+  const box = $('#rollsList');
+  box.classList.toggle('hint', !list.length);
+  box.textContent = list.length ? list.map(fmt).join(' + ') : 'Points du lancer, puis + pour relancer';
+  $('#rollsSum').textContent = list.length > 1 ? `= ${fmt(sum(list))}` : '';
+  box.scrollLeft = box.scrollWidth; // the latest rolls stay in view
+}
+
 function renderEntry() {
   const p = byId(state.selectedId);
+  renderRolls(p);
   const modeBtn = $('#modeBtn');
   modeBtn.classList.toggle('on', state.mode === 'set');
   $('#redoBtn').hidden = !state.redo.length;
@@ -585,7 +709,7 @@ function renderEntry() {
     return;
   }
   $('#entryDot').style.background = p.color;
-  const v = inputValue();
+  const v = inputValue() + (rolling() ? sum(rollsOf(p.id)) : 0);
   if (state.mode === 'set') {
     $('#entryName').textContent = `Corriger le score de ${p.name}`;
     $('#entryCalc').textContent = `${fmt(p.score)} → ${state.input === '' ? '…' : fmt(v)}`;
@@ -607,6 +731,17 @@ $('#keypad').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-k]');
   if (b) press(b.dataset.k);
 });
+
+if (GAME.rolls) {
+  for (const v of QUICK_ROLLS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    b.textContent = v; // no thousands separator: narrow keys
+    b.addEventListener('click', () => quickRoll(v));
+    $('#quickRolls').append(b);
+  }
+}
 
 $('#modeBtn').addEventListener('click', toggleMode);
 $('#redoBtn').addEventListener('click', () => {
@@ -631,8 +766,9 @@ document.addEventListener('keydown', (e) => {
   if (editing || e.target.tagName === 'INPUT') return;
   if (/^[0-9]$/.test(e.key)) press(e.key);
   else if (e.key === 'Backspace') press('back');
-  else if (e.key === 'Enter') press('ok');
-  else if (e.key === '-') press('sign');
+  else if (e.key === 'Enter') press(rolling() ? 'made' : 'ok');
+  else if (e.key === '-') press(rolling() ? 'miss' : 'sign');
+  else if (e.key === '+' && rolling()) press('roll');
   else if ((e.ctrlKey || e.metaKey) && e.key === 'z') press('undo');
   else return;
   e.preventDefault();
