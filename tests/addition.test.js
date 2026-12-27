@@ -123,16 +123,6 @@ const PLAYERS = [
     await key('made');
     assert.deepStrictEqual((await st()).scores, [1350, 1450, 2000]);
 
-    // Usual rolls in one tap each, after the one being typed.
-    const quick = (v) => pg.click(`#quickRolls .chip:text-is("${v}")`);
-    await quick(100);
-    await quick(50);
-    await type(350);
-    await quick(1000);
-    assert.deepStrictEqual((await st()).rolls, { c: [100, 50, 350, 1000] });
-    for (let i = 0; i < 4; i++) await key('undo');
-    assert.deepStrictEqual((await st()).rolls, {});
-
     // Missed on the first throw, and physical keyboard.
     await key('miss');
     assert.strictEqual((await st()).turn, 'a');
@@ -154,7 +144,7 @@ const PLAYERS = [
           wide: document.documentElement.scrollWidth <= innerWidth,
           last: l.scrollLeft + l.clientWidth >= l.scrollWidth - 1,
           sum: document.querySelector('#rollsSum').getBoundingClientRect().right <= innerWidth,
-          keys: [...document.querySelectorAll('#keypad button, #quickRolls button')].every((b) => b.scrollWidth <= b.clientWidth),
+          keys: [...document.querySelectorAll('#keypad button')].every((b) => b.scrollWidth <= b.clientWidth),
           list: document.querySelector('#players').clientHeight >= 50,
         };
       });

@@ -23,7 +23,6 @@ const CD = GAME.countdown;
 
 /* Entry of a turn: its total in one go (default), or roll by roll: each roll
    is added to the turn, then ✓ banks their sum and ✗ scores 0. */
-const QUICK_ROLLS = [50, 100, 150, 200, 300, 500, 1000]; // one tap each
 const ROLLS_KEY = 'dix-mille-rolls';
 let rollsOn = false;
 try { rollsOn = GAME.rolls && localStorage.getItem(ROLLS_KEY) === '1'; } catch (e) { /* ignore */ }
@@ -263,16 +262,6 @@ function addRoll() {
   if (!takeRoll()) { clearInput(); toast('Tape les points du lancer'); return; }
   state.redo = [];
   sfx.set();
-}
-
-// A usual roll, in one tap (after the one being typed, if any).
-function quickRoll(v) {
-  if (editing || !rolling() || !byId(state.selectedId)) return;
-  takeRoll();
-  state.input = String(v);
-  addRoll();
-  save();
-  render();
 }
 
 // Removes the last roll of the turn; false if there was none.
@@ -682,7 +671,7 @@ function renderRolls(p) {
   const on = rolling();
   for (const k of ['sign', 'ok']) $(`#keypad [data-k="${k}"]`).hidden = on;
   for (const k of ['roll', 'miss', 'made']) $(`#keypad [data-k="${k}"]`).hidden = !on;
-  $('#rollsLine').hidden = $('#quickRolls').hidden = !on || !p;
+  $('#rollsLine').hidden = !on || !p;
   if (!on || !p) return;
   const typed = inputValue();
   const list = [...rollsOf(p.id), ...(typed ? [typed] : [])];
@@ -731,17 +720,6 @@ $('#keypad').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-k]');
   if (b) press(b.dataset.k);
 });
-
-if (GAME.rolls) {
-  for (const v of QUICK_ROLLS) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'chip';
-    b.textContent = v; // no thousands separator: narrow keys
-    b.addEventListener('click', () => quickRoll(v));
-    $('#quickRolls').append(b);
-  }
-}
 
 $('#modeBtn').addEventListener('click', toggleMode);
 $('#redoBtn').addEventListener('click', () => {

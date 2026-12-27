@@ -320,11 +320,6 @@ button.dot { border: 2px solid var(--surface); outline: 2px solid var(--pc); }
 .rolls-list::-webkit-scrollbar { display: none; }
 .rolls-list.hint { color: var(--muted); font-size: .9rem; line-height: 1.52; }
 .rolls-line strong { flex: none; }
-/* Usual rolls, added in one tap; left out when the screen is too short. */
-.quick-rolls { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; padding-bottom: 8px; }
-.quick-rolls .chip { min-width: 0; padding: 0; height: 42px; border-radius: 12px; font-size: min(1rem, 4.2vw); color: var(--accent); }
-.quick-rolls .chip:active { background: var(--key-press); }
-@media (max-height: 540px) { .quick-rolls { display: none; } }
 .keypad button.roll { color: var(--accent); font-size: 1.9rem; font-weight: 700; }
 .keypad button.miss { color: var(--danger); font-size: 1.15rem; font-weight: 700; }
 .keypad button.ok.made { grid-column: auto; font-size: 1.15rem; }
