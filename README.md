@@ -1,6 +1,7 @@
 # Feuilles de score
 
 Feuilles de score pour jouer en famille, pensées pour le téléphone.
+Dans chaque jeu, le bouton **?** à côté du nom ouvre ses règles (`regles.js`).
 La page d'accueil propose les jeux suivants :
 
 ## Dix-mille (`dix-mille.html`)

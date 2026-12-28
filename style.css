@@ -690,6 +690,26 @@ body.home { overflow-y: auto; }
   max-width: 90px; overflow: hidden; text-overflow: ellipsis;
 }
 .stats-table td { font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Rules of the game (regles.js): long cells wrap instead of scrolling. */
+.rules-btn { font-weight: 700; color: var(--accent); }
+/* The top bar of a game holds one more button: tightened on phones so that the
+   name of the game is never cut. */
+@media (max-width: 430px) {
+  .topbar:has(.rules-btn) { padding-left: 8px; padding-right: 8px; }
+  .topbar:has(.rules-btn) :is(.title, .topbar-actions) { gap: 4px; }
+  .topbar:has(.rules-btn) .pill-btn { padding: 8px 10px; }
+  .icon-btn.rules-btn { width: 30px; height: 30px; font-size: 1rem; }
+}
+@media (max-width: 385px) {
+  .topbar:has(.rules-btn) h1 { font-size: 1.05rem; letter-spacing: 0; }
+  .topbar:has(.rules-btn) .icon-btn { width: 30px; height: 30px; }
+}
+.rules-table th, .rules-table td { white-space: normal; }
+.rules-table thead th { max-width: none; }
+.rules-table tr > :first-child { text-align: left; }
+.rules-table tbody th { color: var(--text); }
+.rules-sheet { outline: none; overscroll-behavior: contain; }
+.rules-sheet .stats-list { font-size: .95rem; line-height: 1.35; }
 .board-info .stats-link { color: var(--accent); font-size: .9rem; padding: 0 2px; }
 
 /* ---- Primiera calculator ---- */
