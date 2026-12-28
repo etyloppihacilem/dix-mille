@@ -126,8 +126,8 @@ const PLAYERS = [
     // Missed on the first throw, and physical keyboard.
     await key('miss');
     assert.strictEqual((await st()).turn, 'a');
-    for (const k of ['5', '0', '+', '1', '0', '0', 'Enter']) await pg.keyboard.press(k);
-    assert.deepStrictEqual((await st()).scores, [1500, 1450, 2000]);
+    for (const k of ['5', '0', '+', '3', '0', '0', 'Enter']) await pg.keyboard.press(k);
+    assert.deepStrictEqual((await st()).scores, [1700, 1450, 2000]);
 
     // Long turn: the last roll stays in view and everything fits.
     for (let i = 0; i < 12; i++) await roll(1000 + i * 50);
@@ -161,7 +161,7 @@ const PLAYERS = [
     assert.deepStrictEqual(await keys(), ['7', '8', '9', 'back', '4', '5', '6', 'sign', '1', '2', '3', 'undo', '00', '0', 'ok']);
     await type(500);
     await key('ok');
-    assert.deepStrictEqual(await st(), { scores: [1500, 1950, 2000], turn: 'c', rolls: {}, log: [350, 2000, 450, 0, 150, 500] });
+    assert.deepStrictEqual(await st(), { scores: [1700, 1950, 2000], turn: 'c', rolls: {}, log: [350, 2000, 450, 0, 350, 500] });
 
     assert.deepStrictEqual(errors, []);
     console.log('ok');

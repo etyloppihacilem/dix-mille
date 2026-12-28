@@ -92,7 +92,7 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script>window.GAME = { game: 'dix-mille', storageKey: 'dix-mille-state-v1', target: 10000, ranks: true, rolls: true, defaultName: 'Joueur', maxDigits: 6 };</script>
+  <script>window.GAME = { game: 'dix-mille', storageKey: 'dix-mille-state-v1', target: 10000, ranks: true, rolls: true, minTurn: { low: 250, from: 5000, high: 500 }, winnersStop: true, defaultName: 'Joueur', maxDigits: 6 };</script>
   <script src="common.js"></script>
   <script src="roster.js"></script>
   <script src="stats.js"></script>

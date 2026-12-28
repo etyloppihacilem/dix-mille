@@ -4,6 +4,9 @@
    storageKey, ranks (live standing shown on each player), target (winning score), targetChoices (optional list the
    players can pick from), defaultName, maxDigits, countdown.
    With rolls, the players may choose to enter a turn roll by roll (see below).
+   With minTurn ({ low, from, high }), a turn scoring less than `low` (`high`
+   once the player has `from` points) cannot be banked. With winnersStop, a
+   player who has reached the target does not play again.
    With countdown, `target` is the starting score and each volley is taken
    off it: the first to land exactly on 0 wins, going below 0 is a bust. */
 
@@ -17,6 +20,8 @@ const GAME = {
   maxVolley: 180,
   ranks: false,
   rolls: false,
+  minTurn: null,
+  winnersStop: false,
   ...window.GAME,
 };
 const CD = GAME.countdown;
@@ -143,12 +148,34 @@ const indexOf = (id) => state.players.findIndex((p) => p.id === id);
 function ensureIds() {
   if (!state.players.length) { state.turnId = state.selectedId = null; return; }
   if (!byId(state.turnId)) state.turnId = state.players[0].id;
-  if (!byId(state.selectedId)) state.selectedId = state.turnId;
+  if (stopped(byId(state.turnId))) state.turnId = nextId(state.turnId);
+  const sel = byId(state.selectedId);
+  if (!sel || (state.mode === 'add' && stopped(sel))) state.selectedId = state.turnId;
 }
 
+// Has reached the target and does not play again.
+const stopped = (p) => GAME.winnersStop && hasWon(p);
+
+// Next player still playing (simply the next one when nobody is).
 function nextId(id) {
+  const n = state.players.length;
   const i = indexOf(id);
-  return state.players[(i + 1) % state.players.length].id;
+  for (let k = 1; k <= n; k++) {
+    const p = state.players[(i + k) % n];
+    if (!stopped(p)) return p.id;
+  }
+  return state.players[(i + 1) % n].id;
+}
+
+/* Why the player cannot bank a turn of `v` points, or null. A missed turn (0)
+   always can, and so can a negative one, typed with ± to take points back. */
+function turnProblem(p, v) {
+  if (stopped(p)) return `Tout le monde est à ${fmt(target())} : touche 🏁 Fin`;
+  if (!GAME.minTurn || v <= 0) return null;
+  const { low, from, high } = GAME.minTurn;
+  const min = p.score >= from ? high : low;
+  if (v >= min) return null;
+  return p.score > 0 ? `${fmt(min)} points minimum pour valider` : `${fmt(min)} points minimum pour entrer`;
 }
 
 function capture() {
@@ -278,9 +305,11 @@ function dropRoll() {
 function endTurn(made) {
   const p = byId(state.selectedId);
   if (!p || !rolling()) return;
-  takeRoll();
-  const total = sum(rollsOf(p.id));
+  const total = sum(rollsOf(p.id)) + inputValue();
   if (made && !total) { clearInput(); toast('Tape les points du lancer, ou ✗ Raté'); return; }
+  const problem = turnProblem(p, made ? total : 0);
+  if (problem) { toast(problem, 2200); return; }
+  takeRoll();
   scoreTurn(p, made ? total : 0);
   if (!made && total) toast(`${p.name} perd ${fmt(total)} points`);
   clearInput();
@@ -313,6 +342,7 @@ function validate() {
     p.last = null;
     state.mode = 'add';
     sfx.set();
+    ensureIds(); // the player whose turn it was may have reached the target
     state.selectedId = state.turnId;
     toast(`Score de ${p.name} corrigé`);
   } else if (CD) {
@@ -340,6 +370,8 @@ function validate() {
     state.turnId = nextId(p.id);
     state.selectedId = state.turnId;
   } else {
+    const problem = turnProblem(p, inputValue());
+    if (problem) { toast(problem, 2200); return; }
     scoreTurn(p, inputValue());
   }
   clearInput();
@@ -456,6 +488,10 @@ function showCountdownStats() {
 }
 
 function selectPlayer(id, mode) {
+  if (mode === 'add' && stopped(byId(id))) {
+    toast(`${byId(id).name} est à ${fmt(target())} et ne rejoue pas`, 2200);
+    return;
+  }
   if (state.selectedId !== id || state.mode !== mode) clearInput();
   state.selectedId = id;
   state.mode = mode;

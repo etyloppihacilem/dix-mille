@@ -20,7 +20,10 @@ La page d'accueil propose les jeux suivants :
 - Toucher le **score** d'un joueur (ou le bouton *Corriger*) permet de fixer son score à la main.
 - `±` pour une valeur négative, `↶` pour annuler la dernière action, puis « ↷ Rétablir » pour la refaire.
 - Poignée `⋮⋮` : glisser pour réorganiser l'ordre des joueurs (aussi en cours de partie).
-- Les scores peuvent dépasser 10 000 (règle du dernier tour) ; ils passent en doré.
+- Règles appliquées : un tour doit rapporter au moins 250 points, 500 à partir de 5 000 (sinon l'app
+  refuse de valider ; un tour raté vaut 0). Un joueur arrivé à 10 000 ne rejoue pas : la main saute au
+  suivant. *Corriger* permet toujours de fixer n'importe quel score. Test : `tests/minimums.test.js`.
+- Les scores peuvent dépasser 10 000 ; ils passent en doré.
 
 ## Yams (`yams.html`)
 
