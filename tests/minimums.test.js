@@ -123,12 +123,11 @@ const PLAYERS = ['Alice', 'Bob', 'Chloé'].map((name, i) => ({ id: 'abc'[i], nam
     // The last one still playing keeps the hand; then nobody plays.
     await load([10000, 9000, 10500], 'a');
     assert.strictEqual((await st())[1], 'b', 'saved game: the turn moves on');
-    await key('ok');
+    await play(500);
     assert.strictEqual((await st())[1], 'b');
-    await play(1000);
+    await play(500);
     await play(1000);
     assert.deepStrictEqual(await st(), [[10000, 10000, 10500], 'c', 2]);
-    assert.strictEqual(await toastText(), 'Tout le monde est à 10 000 : touche 🏁 Fin');
     assert(await pg.isVisible('#endStatsBtn'));
     // The only one still playing leaves the game.
     await load([10000, 9000, 3000], 'b');

@@ -131,7 +131,7 @@ nom de jeu dans le détail par jeu.
   Dans un jeu, on ajoute un joueur de la liste d'un toucher, ou on en crée un nouveau.
 - À la scoppa, une équipe est composée de joueurs de la liste : son nom suit ses
   membres (« Alice & Bob ») et la victoire compte pour chacun.
-- Chaque partie terminée est enregistrée (dix-mille : bouton « 🏁 Fin » ; yams :
+- Chaque partie terminée est enregistrée (dix-mille : derniers tours à 0 ou bouton « 🏁 Fin » ; yams :
   grille pleine ; scoppa : objectif atteint ; fléchettes : pile à 0 ; poker : « 🏁 Terminer la partie »). Une annulation
   qui défait la fin retire la partie. Changer les joueurs après la fin n'y touche pas.
 - Retirer un joueur ne demande confirmation que pendant une partie : ni avant le premier
@@ -212,9 +212,9 @@ moment depuis le menu *Joueurs / Équipes*) :
   tours à 0 au dix-mille ; haut, bonus, bas, combinaisons, yams et cases barrées au
   yams ; manches gagnées, meilleure manche et répartition des points à la scoppa.
 
-Fin de partie : au dix-mille, c'est vous qui décidez avec le bouton « 🏁 Fin »,
-qui apparaît dès qu'un joueur atteint 10 000 (celui qui passe 10 000 peut donner sa
-main au suivant, qui la continue) ; au yams, quand la grille est pleine ; à la scoppa, quand une
+Fin de partie : au dix-mille, dès qu'un joueur a atteint 10 000 et que chacun des autres a
+fait 0 depuis (un tour qui marque laisse la partie ouverte, car la main peut être
+reprise), ou avant avec le bouton « 🏁 Fin » ; au yams, quand la grille est pleine ; à la scoppa, quand une
 équipe est seule en tête au-delà de l'objectif. Les graphiques sont dessinés en SVG
 par `stats.js`, sans bibliothèque externe.
 

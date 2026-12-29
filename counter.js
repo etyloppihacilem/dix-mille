@@ -48,7 +48,7 @@ function defaultState() {
   }));
   return {
     gameId: gameUid(),     // identifies the game in the global history
-    finished: false,   // dix-mille: the players ended the game (🏁 Fin)
+    finished: false,   // dix-mille: the game has ended (🏁 Fin, or last turns at 0)
     recordKept: false, // players changed after the end: the recorded game stays as it was played
     players,
     turnId: players[0].id,     // whose turn it is in the normal rotation
@@ -212,6 +212,7 @@ function undo() {
   state.recordKept = false;
   // Each history step matches the log entry its validation added.
   state.redo.push({ ...capture(), entry: state.log.pop() });
+  if (state.redo.at(-1).entry?.end) state.finished = false; // that turn had ended the game
   restore(h);
   toast('Annulé');
 }
@@ -223,6 +224,7 @@ function redo() {
   state.history.push(capture());
   restore(h);
   if (h.entry) state.log.push(h.entry);
+  if (h.entry?.end) state.finished = true;
   toast('Rétabli');
 }
 
@@ -306,6 +308,7 @@ function endTurn(made) {
   const p = byId(state.selectedId);
   if (!p || !rolling()) return;
   const total = sum(rollsOf(p.id)) + inputValue();
+  if (alreadyOver(p, made ? total : 0)) return;
   if (made && !total) { clearInput(); toast('Tape les points du lancer, ou ✗ Raté'); return; }
   const problem = turnProblem(p, made ? total : 0);
   if (problem) { toast(problem, 2200); return; }
@@ -329,6 +332,42 @@ function scoreTurn(p, v) {
   else sfx.add();
   state.turnId = nextId(p.id);
   state.selectedId = state.turnId;
+  if (!state.finished && lastTurnsPlayed()) {
+    state.finished = true;
+    state.log.at(-1).end = true; // undoing this turn reopens the game
+    statsSoon();
+  }
+}
+
+/* Dix-mille ends by itself once someone has reached the target and every
+   player still playing has scored 0 since (or nobody is left to play). A
+   player who scores keeps the game open: the hand may be carried on. */
+function lastTurnsPlayed() {
+  if (!GAME.winnersStop || !targetReached()) return false;
+  const score = {};
+  const missed = new Set(); // players whose latest turn since then is a 0
+  for (const e of state.log) {
+    const before = score[e.pid] || 0;
+    score[e.pid] = e.kind === 'set' ? e.v : before + e.v;
+    if (before < target() && score[e.pid] >= target()) missed.clear();
+    else if (e.kind === 'add' && e.v === 0) missed.add(e.pid);
+    else if (e.kind === 'add') missed.delete(e.pid);
+  }
+  return state.players.every((p) => stopped(p) || missed.has(p.id));
+}
+
+// The game has ended: one more 0 is not a turn, it shows the end again.
+function alreadyOver(p, v) {
+  if (!state.finished || !lastTurnsPlayed() || (v !== 0 && !stopped(p))) return false;
+  clearInput();
+  statsSoon(0);
+  return true;
+}
+
+let statsTimer = 0;
+function statsSoon(delay = 900) {
+  clearTimeout(statsTimer);
+  statsTimer = setTimeout(() => { if (state.finished) showStats(); }, delay);
 }
 
 function validate() {
@@ -370,6 +409,7 @@ function validate() {
     state.turnId = nextId(p.id);
     state.selectedId = state.turnId;
   } else {
+    if (alreadyOver(p, inputValue())) return;
     const problem = turnProblem(p, inputValue());
     if (problem) { toast(problem, 2200); return; }
     scoreTurn(p, inputValue());
@@ -379,8 +419,8 @@ function validate() {
 }
 
 // The first to pass the target may hand their turn to the next player, who
-// can carry on: only the players know when the game is over, so ending it
-// is left to them (🏁 Fin button) once someone has reached the target.
+// can carry on: the players can end the game themselves (🏁 Fin button) once
+// someone has reached the target, or let the last turns end it.
 const targetReached = () => state.players.some(hasWon);
 
 /* ---------- Statistics ---------- */
