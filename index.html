@@ -73,6 +73,10 @@
       <span>Affichage</span>
       <div id="themeChoice" class="chips"></div>
     </div>
+    <div id="installRow" class="setting-row" hidden>
+      <span>Application</span>
+      <button id="installBtn" class="wide-btn primary" type="button">Installer l’application</button>
+    </div>
     <!-- Folded, so that groups stay out of sight for those who don't want them. -->
     <details class="more-settings">
       <summary>Plus de réglages</summary>
@@ -89,6 +93,7 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="common.js"></script>
+  <script src="install.js"></script>
   <script>
     initChrome();
     document.getElementById('appVersion').textContent = `Version ${APP_VERSION}`;
@@ -132,6 +137,7 @@
       document.getElementById('groupsLink').hidden = !groupsOn();
     }
     renderGroupsChoice();
+    initInstall();
   </script>
 </body>
 </html>

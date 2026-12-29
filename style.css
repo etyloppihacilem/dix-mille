@@ -948,6 +948,15 @@ details[open] .past-game-chevron { transform: rotate(90deg); }
   font-weight: 600;
 }
 
+/* ---- Installing the app (install.js) ---- */
+.install-sheet { text-align: center; padding-top: 20px; }
+.install-sheet h2 { margin: 10px 0 0; font-size: 1.25rem; }
+.install-sheet p { margin: 8px 0 0; }
+.install-icon { display: block; margin: 0 auto; border-radius: 16px; }
+.install-steps { text-align: left; margin: 14px 0 0; padding-left: 1.5em; }
+.install-steps li { margin: 8px 0; }
+.wide-btn:disabled { opacity: .55; }
+
 /* ---- Poker bank ---- */
 .poker-row .name { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; row-gap: 0; }
 .poker-row .name > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

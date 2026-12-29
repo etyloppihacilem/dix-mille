@@ -223,6 +223,10 @@ par `stats.js`, sans bibliothèque externe.
 - **Réglages** (en bas de l'accueil) : pavé numérique en mode téléphone (1 2 3 en haut)
   ou ordinateur (7 8 9 en haut), pour tous les pavés (dix-mille, fléchettes, chance du yams).
 
+- **Installation** (`install.js`) : l'accueil propose une fois par appareil d'installer l'app, puis le
+  bouton reste dans les réglages (masqué dans l'app installée). Chrome et Edge ouvrent leur fenêtre
+  d'installation ; un autre navigateur de téléphone rouvre la page dans Chrome ou Safari ; Safari
+  affiche les gestes à suivre. Test : `tests/installation.test.js`.
 - Bouton **Joueurs / Équipes** : renommer, changer la couleur, réordonner, ajouter/supprimer, nouvelle partie.
 - **Bouton retour du téléphone** : il ferme la fenêtre du dessus (statistiques, joueurs, QR code,
   scanner, primiera, pavé de saisie…) ou le menu *Joueurs / Équipes*, et ne quitte la page que

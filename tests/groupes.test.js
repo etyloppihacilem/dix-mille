@@ -50,6 +50,7 @@ const PAGES = ['index', 'joueurs', 'dix-mille', 'flechettes', 'yams', 'scoppa', 
     pg.on('pageerror', (e) => errors.push(`${file}: ${e.message}`));
     pg.on('dialog', (d) => d.accept(d.type() === 'prompt' ? pg.answer : undefined));
     await pg.addInitScript(([r, h, g, isOn, none]) => {
+      localStorage.setItem('install-offered', '1'); // see installation.test.js
       if (none || localStorage.getItem('roster-v1')) return;
       localStorage.setItem('roster-v1', r);
       localStorage.setItem('history-v1', h);
