@@ -42,7 +42,7 @@ const PAGES = ['', 'index.html', 'dix-mille.html', 'yams.html', 'scoppa.html', '
   // One visit with network, on the home page only.
   const visit = async () => {
     mode = 'ok'; release = null;
-    const ctx = await browser.newContext({ viewport: { width: 412, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const ctx = await browser.newContext({ locale: 'fr-FR', viewport: { width: 412, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     await ctx.addInitScript(() => { try { localStorage.setItem('install-offered', '1'); } catch (e) { /* browser error page */ } });
     const pg = await ctx.newPage();
     pg.setDefaultTimeout(8000);
@@ -80,7 +80,7 @@ const PAGES = ['', 'index.html', 'dix-mille.html', 'yams.html', 'scoppa.html', '
     for (const height of [780, 430]) {
       const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'scores-'));
       const launch = async (page) => {
-        const ctx = await chromium.launchPersistentContext(profile, { channel: 'chromium', args: [`--app=${base}${page}`], viewport: { width: 412, height }, deviceScaleFactor: 2, hasTouch: true }); // isMobile would lose the app window
+        const ctx = await chromium.launchPersistentContext(profile, { locale: 'fr-FR', channel: 'chromium', args: [`--app=${base}${page}`], viewport: { width: 412, height }, deviceScaleFactor: 2, hasTouch: true }); // isMobile would lose the app window
         const pg = ctx.pages()[0] || await ctx.waitForEvent('page');
         pg.setDefaultTimeout(8000);
         await pg.waitForFunction(() => typeof APP_VERSION === 'number');

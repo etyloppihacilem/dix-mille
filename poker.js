@@ -71,10 +71,9 @@ const inputValue = () => parseInt(state.input || '0', 10);
 
 function money(chips) {
   if (!state.chipValue) return '';
-  return (chips * state.chipValue / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+  return (chips * state.chipValue / 100).toLocaleString(LOCALE, { style: 'currency', currency: 'EUR' });
 }
 const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + fmt(Math.abs(n));
-const plural = (n, w) => `${fmt(n)} ${w}${Math.abs(n) > 1 ? 's' : ''}`;
 
 function save() {
   const { input, ...rest } = state;
@@ -215,14 +214,14 @@ function act(entry) {
 
 function undo() {
   const h = state.history.pop();
-  if (!h) { toast('Rien à annuler'); return; }
+  if (!h) { toast(tx('Rien à annuler')); return; }
   state.recordKept = false;
   sfx.undo();
   const len = JSON.parse(h).logLen ?? state.log.length - 1;
   state.redo.push({ s: capture(), entries: state.log.slice(len) });
   state.log.length = len;
   restore(h);
-  toast('Annulé');
+  toast(tx('Annulé'));
 }
 
 function redo() {
@@ -234,7 +233,7 @@ function redo() {
   restore(h.s);
   if (h.entries) state.log.push(...h.entries);
   else if (h.entry) state.log.push(h.entry);
-  toast('Rétabli');
+  toast(tx('Rétabli'));
 }
 
 /* ---------- Actions ---------- */
@@ -278,9 +277,9 @@ function press(k) {
 function bet() {
   const p = byId(state.selectedId);
   if (!p) return;
-  if (p.folded) { toast(`${p.name} est couché`); return; }
+  if (p.folded) { toast(tx('{0} est couché', p.name)); return; }
   const v = state.input === '' ? toCall(p) : inputValue();
-  if (v > p.stack) { toast(`${p.name} n’a que ${plural(p.stack, 'jeton')}`); return; }
+  if (v > p.stack) { toast(tx('{0} n’a que {1}', p.name, nb(p.stack, 'jeton'))); return; }
   const raise = p.bet + v > maxBet();
   const potsBefore = contested().length;
   if (v === 0) {
@@ -296,7 +295,7 @@ function bet() {
     p.last = p.stack === 0 ? 'tapis' : `mise ${fmt(p.bet)}`;
     done();
     sfx.add();
-    if (p.stack === 0) toast(`${p.name} fait tapis !`);
+    if (p.stack === 0) toast(tx('{0} fait tapis !', p.name));
   }
   // After act(), so that undoing restores who had spoken before.
   if (raise) state.acted = [p.id];
@@ -319,8 +318,8 @@ function evenBeep(showdown) {
 }
 
 // Betting rounds of a hand: before the flop, then after each new card.
-const STREETS = ['Avant le flop', 'Flop', 'Turn', 'River'];
-const NEXT_CARD = ['Flop : retourne 3 cartes', 'Turn : retourne la 4ᵉ carte', 'River : retourne la 5ᵉ carte'];
+const STREETS = [tx('Avant le flop'), 'Flop', 'Turn', 'River'];
+const NEXT_CARD = [tx('Flop : retourne 3 cartes'), tx('Turn : retourne la 4ᵉ carte'), tx('River : retourne la 5ᵉ carte')];
 
 /* The betting round is over once every player still able to bet has spoken
    since the last raise and put in as much as the highest bet (players all
@@ -339,15 +338,15 @@ function closeRoundIfEven() {
   evenBeep(showdown);
   if (showdown) {
     const side = contested().length - 1;
-    toast((state.street < 3 ? 'Mises égales · on retourne tout : abattage !' : 'Mises égales · abattage : on montre !')
-      + (side > 0 ? ` · ${side > 1 ? `${side} pots annexes` : '1 pot annexe'}` : ''), 3000);
-    if (side > 0) setTimeout(() => toast(`Pot par pot : d’abord ${side > 1 ? 'les pots annexes' : 'le pot annexe'}, le pot principal en dernier`, 3400), 3100);
+    toast((state.street < 3 ? tx('Mises égales · on retourne tout : abattage !') : tx('Mises égales · abattage : on montre !'))
+      + (side > 0 ? ` · ${nb(side, 'pot annexe')}` : ''), 3000);
+    if (side > 0) setTimeout(() => toast(tx('Pot par pot : d’abord {0}, le pot principal en dernier', side > 1 ? tx('les pots annexes') : tx('le pot annexe')), 3400), 3100);
     state.street = 4;
     state.mode = 'win';
     state.winners = [];
     return;
   }
-  toast(`Mises égales · ${NEXT_CARD[state.street]}`, 3000);
+  toast(tx('Mises égales · {0}', NEXT_CARD[state.street]), 3000);
   state.street++;
   state.turnId = nextActive(state.dealerId);
   state.selectedId = state.turnId;
@@ -367,7 +366,7 @@ function fold() {
     state.mode = 'win';
     state.winners = [left[0].id];
     state.selectedId = left[0].id;
-    toast(`${left[0].name} remporte le pot ?`, 2200);
+    toast(tx('{0} remporte le pot ?', left[0].name), 2200);
   } else {
     state.turnId = nextActive(p.id);
     state.selectedId = state.turnId;
@@ -405,7 +404,7 @@ function bankBuy() {
   const p = byId(state.selectedId);
   if (!p) return;
   const v = bankChips();
-  if (!v) { toast(state.bankUnit === 'eur' ? 'Pas assez pour un jeton' : 'Tape un nombre de jetons'); return; }
+  if (!v) { toast(state.bankUnit === 'eur' ? tx('Pas assez pour un jeton') : tx('Tape un nombre de jetons')); return; }
   const done = act({ k: 'buy', pid: p.id, v });
   p.stack += v;
   p.bought += v;
@@ -414,7 +413,7 @@ function bankBuy() {
   p.last = `achat +${fmt(v)}`;
   done();
   sfx.set();
-  toast(`🏦 ${p.name} achète ${plural(v, 'jeton')}${state.chipValue ? ` · ${money(v)}` : ''}`, 2400);
+  toast(tx('🏦 {0} achète {1}{2}', p.name, nb(v, 'jeton'), state.chipValue ? ` · ${money(v)}` : ''), 2400);
   state.input = '';
   state.mode = 'bet';
   state.bankUnit = 'chips';
@@ -434,7 +433,7 @@ function renderBankQuick() {
     b.addEventListener('click', () => { sfx.key(); fn(); save(); render(); });
     box.append(b);
   };
-  const caves = [[0.5, '½ cave'], [1, '1 cave'], [2, '2 caves'], [3, '3 caves']];
+  const caves = [[0.5, tx('½ cave')], [1, tx('1 cave')], [2, tx('2 caves')], [3, tx('3 caves')]];
   for (const [k, label] of caves) {
     const v = Math.round(state.buyin * k);
     if (!v) continue;
@@ -442,7 +441,7 @@ function renderBankQuick() {
     chip(`${label} · ${fmt(v)}`, typed || (k === 1 && state.input === ''), () => { state.bankUnit = 'chips'; state.input = k === 1 ? '' : String(v); });
   }
   if (state.chipValue) {
-    chip(state.bankUnit === 'eur' ? 'Taper en jetons' : 'Taper en €', false, () => {
+    chip(state.bankUnit === 'eur' ? tx('Taper en jetons') : tx('Taper en €'), false, () => {
       state.bankUnit = state.bankUnit === 'eur' ? 'chips' : 'eur';
       state.input = '';
     });
@@ -489,8 +488,8 @@ function computePots() {
 // Pots several players are fighting for (the main pot and the side pots).
 const contested = () => computePots().filter((x) => x.eligible.length > 1);
 
-const potLabel = (i) => (i === 0 ? 'Pot principal' : contested().length > 2 ? `Pot annexe ${i}` : 'Pot annexe');
-const potShort = (i) => (i === 0 ? 'Principal' : contested().length > 2 ? `Annexe ${i}` : 'Annexe');
+const potLabel = (i) => (i === 0 ? tx('Pot principal') : contested().length > 2 ? tx('Pot annexe {0}', i) : tx('Pot annexe'));
+const potShort = (i) => (i === 0 ? tx('Principal') : contested().length > 2 ? tx('Annexe {0}', i) : tx('Annexe'));
 
 /* Order in which the pots are handed out, as indexes of computePots(): the
    side pots first, from the one with the fewest players, the main pot last.
@@ -503,8 +502,8 @@ function potOrder(pots) {
 
 // Who can still win a pot: « tout le monde » when nobody still in is left out.
 function contenders(pot) {
-  if (pot.eligible.length === state.players.filter((p) => !p.folded).length) return 'tout le monde';
-  return pot.eligible.map((id) => byId(id)?.name).filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' ou $1');
+  if (pot.eligible.length === state.players.filter((p) => !p.folded).length) return tx('tout le monde');
+  return pot.eligible.map((id) => byId(id)?.name).filter(Boolean).join(', ').replace(/, ([^,]*)$/, tx(' ou $1'));
 }
 
 // Reminder of the rule, when a side pot appears.
@@ -512,15 +511,15 @@ function sidePotNotice(before) {
   const pots = contested();
   if (pots.length <= before || pots.length < 2) return;
   const capped = state.players.filter((p) => isAllIn(p) && p.bet < maxBet());
-  const who = capped.length ? capped.map((p) => `${p.name} (tapis ${fmt(p.bet)})`).join(', ') : 'Un joueur à tapis';
-  setTimeout(() => toast(`Pot annexe : ${who} ne peut gagner que sa mise de chaque joueur`, 4200), 1200);
+  const who = capped.length ? capped.map((p) => tx('{0} (tapis {1})', p.name, fmt(p.bet))).join(', ') : tx('Un joueur à tapis');
+  setTimeout(() => toast(tx('Pot annexe : {0} ne peut gagner que sa mise de chaque joueur', who), 4200), 1200);
 }
 
 /* Gives the current pot (side pots first, the main pot last) to the chosen
    winners, shared equally; odd chips go to the first winners after the
    dealer. Once the pot is empty, the hand is over and the next one starts. */
 function awardPot() {
-  if (!state.pot) { toast('Le pot est vide'); return; }
+  if (!state.pot) { toast(tx('Le pot est vide')); return; }
   const pots = computePots();
   const order = potOrder(pots);
   const live = state.players.filter((p) => !p.folded);
@@ -528,7 +527,7 @@ function awardPot() {
   const idx = order[state.potIdx];
   const pot = pots[idx] || { amount: state.pot, eligible: live.map((p) => p.id) };
   const chosen = state.winners.map(byId).filter((w) => w && (lone || pot.eligible.includes(w.id)));
-  if (!chosen.length) { toast('Touche le ou les gagnants'); return; }
+  if (!chosen.length) { toast(tx('Touche le ou les gagnants')); return; }
   const d = indexOf(state.dealerId), n = state.players.length;
   chosen.sort((x, y) => ((indexOf(x.id) - d - 1 + n) % n) - ((indexOf(y.id) - d - 1 + n) % n));
   const gains = {};
@@ -557,23 +556,23 @@ function awardPot() {
   state.potWon = [...(state.potWon || []), chosen.map((w) => w.id)];
   done();
   sfx.win();
-  const label = order.length > 1 && !lone ? `${potLabel(idx)} : ` : '';
+  const label = order.length > 1 && !lone ? tx('{0} : ', potLabel(idx)) : '';
   const won = (w) => gains[w.id] - returned.filter(([r]) => r === w).reduce((t, [, v]) => t + v, 0);
   toast(label + (chosen.length > 1
-    ? `partagé, ${chosen.map((w) => `${w.name} +${fmt(won(w))}`).join(', ')}`
-    : `${chosen[0].name} remporte ${plural(won(chosen[0]), 'jeton')}`)
-    + returned.map(([w, v]) => ` · ${w.name} récupère ${fmt(v)} non suivi${v > 1 ? 's' : ''}`).join(''), 3200);
+    ? tx('partagé, {0}', chosen.map((w) => `${w.name} +${fmt(won(w))}`).join(', '))
+    : tx('{0} remporte {1}', chosen[0].name, nb(won(chosen[0]), 'jeton')))
+    + returned.map(([w, v]) => tx(' · {0} récupère {1}', w.name, nb(v, 'non suivi', 'non suivis'))).join(''), 3200);
   state.input = '';
   state.winners = [];
   if (end) newHand();
   else {
     state.mode = 'win';
     const np = pots[order[next]];
-    setTimeout(() => toast(`Ensuite : ${potLabel(order[next])} (${plural(np.amount, 'jeton')}), pour ${contenders(np)}`, 3600), 1800);
+    setTimeout(() => toast(tx('Ensuite : {0} ({1}), pour {2}', potLabel(order[next]), nb(np.amount, 'jeton'), contenders(np)), 3600), 1800);
   }
 }
 
-const names = (ids) => ids.map((id) => byId(id)?.name).filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' et $1');
+const names = (ids) => ids.map((id) => byId(id)?.name).filter(Boolean).join(', ').replace(/, ([^,]*)$/, tx(' et $1'));
 
 function newHand() {
   for (const p of state.players) {
@@ -587,7 +586,7 @@ function newHand() {
   state.dealerId = nextWithChips(state.dealerId);
   startHand();
   const broke = state.players.filter((p) => p.stack === 0);
-  if (broke.length) setTimeout(() => toast(`${broke.map((p) => p.name).join(', ')} : plus de jetons, recave ?`, 2600), 2500);
+  if (broke.length) setTimeout(() => toast(tx('{0} : plus de jetons, recave ?', broke.map((p) => p.name).join(', ')), 2600), 2500);
 }
 
 /* Start of a hand: the blinds are posted left of the dealer (heads-up, the
@@ -637,7 +636,7 @@ function togglePotMode() {
     state.winners = [];
     state.selectedId = state.turnId;
   } else {
-    if (!state.pot) { toast('Le pot est vide'); return; }
+    if (!state.pot) { toast(tx('Le pot est vide')); return; }
     state.mode = 'win';
     state.winners = [];
   }
@@ -653,7 +652,7 @@ function tapPlayer(id) {
   if (state.mode === 'win') {
     const pot = currentPot();
     if (pot && !pot.eligible.includes(id) && state.players.filter((q) => !q.folded).length > 1) {
-      toast(p.folded ? `${p.name} est couché` : `${p.name} n’a pas misé assez pour ce pot`);
+      toast(p.folded ? tx('{0} est couché', p.name) : tx('{0} n’a pas misé assez pour ce pot', p.name));
       return;
     }
     state.winners = state.winners.includes(id) ? state.winners.filter((w) => w !== id) : [...state.winners, id];
@@ -677,38 +676,38 @@ function showAccounts() {
   const issued = players.reduce((t, p) => t + p.bought, 0);
   const onTable = players.reduce((t, p) => t + p.stack, 0);
   const best = Math.max(...players.map(net));
-  const leaders = players.filter((p) => net(p) === best).map((p) => p.name).join(' et ');
+  const leaders = players.filter((p) => net(p) === best).map((p) => p.name).join(tx(' et '));
   const rows = [
-    ['Tapis', ...players.map((p) => fmt(p.stack))],
-    ['Jetons achetés', ...players.map((p) => fmt(p.bought))],
-    ['Recaves', ...players.map((p) => p.rebuys)],
-    ['Bilan', ...players.map((p) => signed(net(p)))],
+    [tx('Tapis|pile'), ...players.map((p) => fmt(p.stack))],
+    [tx('Jetons achetés'), ...players.map((p) => fmt(p.bought))],
+    [tx('Recaves'), ...players.map((p) => p.rebuys)],
+    [tx('Bilan'), ...players.map((p) => signed(net(p)))],
   ];
-  if (state.chipValue) rows.push(['Bilan en €', ...players.map((p) => (net(p) < 0 ? '−' : net(p) > 0 ? '+' : '') + money(Math.abs(net(p))))]);
+  if (state.chipValue) rows.push([tx('Bilan en €'), ...players.map((p) => (net(p) < 0 ? '−' : net(p) > 0 ? '+' : '') + money(Math.abs(net(p))))]);
   const bank = [
-    `Jetons sortis de la banque : ${fmt(issued)}${state.chipValue ? ` (${money(issued)})` : ''}`,
-    `Sur la table : ${fmt(onTable)} en tapis${state.pot ? ` + ${fmt(state.pot)} au pot` : ''}`,
-    `Mains jouées : ${handsPlayed()}`,
+    tx('Jetons sortis de la banque : {0}{1}', fmt(issued), state.chipValue ? ` (${money(issued)})` : ''),
+    tx('Sur la table : {0} en tapis{1}', fmt(onTable), state.pot ? tx(' + {0} au pot', fmt(state.pot)) : ''),
+    tx('Mains jouées : {0}', handsPlayed()),
   ];
-  if (state.pot) bank.push('⚠ Le pot n’est pas encore distribué : il ne compte dans aucun bilan.');
+  if (state.pot) bank.push(tx('⚠ Le pot n’est pas encore distribué : il ne compte dans aucun bilan.'));
   openStats({
-    title: state.finished ? 'Fin de partie · comptes' : 'Comptes de la banque',
-    headline: best > 0 ? `${state.finished ? '🏆' : '👑'} ${leaders} : ${signed(best)} jetons${state.chipValue ? ` (${money(best)})` : ''}` : 'Personne n’est encore gagnant',
+    title: state.finished ? tx('Fin de partie · comptes') : tx('Comptes de la banque'),
+    headline: best > 0 ? tx('{0} {1} : {2} jetons{3}', state.finished ? '🏆' : '👑', leaders, signed(best), state.chipValue ? ` (${money(best)})` : '') : tx('Personne n’est encore gagnant'),
     series: players.map((p) => ({ name: p.name, color: p.color, points: [[0, 0], ...pts[p.id].map((v, i) => [i + 1, v])] })),
-    chart: { xName: 'main', xTitle: 'Main', yName: 'Bilan en jetons' },
-    chartNote: 'La courbe des bilans apparaît après la première main distribuée.',
+    chart: { xName: tx('main'), xTitle: tx('Main'), yName: tx('Bilan en jetons') },
+    chartNote: tx('La courbe des bilans apparaît après la première main distribuée.'),
     blocks: [{
-      title: 'Remboursements',
+      title: tx('Remboursements'),
       el: settlementView({
         balances: players.map((p) => ({ p, v: net(p) })),
         chipValue: state.chipValue,
         paid: state.paid,
         onPaid: (paid) => { state.paid = paid; save(); },
-        title: `Poker du ${new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`,
+        title: tx('Poker du {0}', new Date().toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })),
       }),
     }],
-    tables: [{ title: 'Bilan', players, rows }],
-    lists: [{ title: 'Banque', items: state.chipValue ? bank : [...bank, 'Pour voir les montants en euros, choisis la valeur d’un jeton dans le menu Joueurs.'] }],
+    tables: [{ title: tx('Bilan'), players, rows }],
+    lists: [{ title: tx('Banque'), items: state.chipValue ? bank : [...bank, tx('Pour voir les montants en euros, choisis la valeur d’un jeton dans le menu Joueurs.')] }],
     onNewGame: newGame,
   });
 }
@@ -739,10 +738,10 @@ function endGame() {
     // without asking. A hand under way: ask first.
     const since = state.log.slice(state.log.map((e) => e.k === 'win' && e.end).lastIndexOf(true) + 1);
     const blindsOnly = since.every((e) => e.k === 'buy' || (e.k === 'bet' && e.blind));
-    if (!blindsOnly && !confirm(`La main en cours n’est pas finie : chacun récupère sa mise (${plural(state.pot, 'jeton')} au pot). Terminer quand même ?`)) return;
+    if (!blindsOnly && !confirm(tx('La main en cours n’est pas finie : chacun récupère sa mise ({0} au pot). Terminer quand même ?', nb(state.pot, 'jeton')))) return;
     refundHand();
-    if (blindsOnly) toast('Chacun récupère sa blinde', 2400);
-  } else if (state.pot && !confirm(`Il reste ${plural(state.pot, 'jeton')} au pot, qui ne compteront pour personne. Terminer quand même ?`)) return;
+    if (blindsOnly) toast(tx('Chacun récupère sa blinde'), 2400);
+  } else if (state.pot && !confirm(tx('Il reste {0} au pot, qui ne compteront pour personne. Terminer quand même ?', nb(state.pot, 'jeton')))) return;
   state.finished = true;
   save();
   sfx.win();
@@ -803,7 +802,7 @@ function removePlayer(id) {
 }
 
 function newGame() {
-  if (!confirm(`Nouvelle partie : tout le monde repart avec ${plural(state.buyin, 'jeton')} ?`)) return;
+  if (!confirm(tx('Nouvelle partie : tout le monde repart avec {0} ?', nb(state.buyin, 'jeton')))) return;
   state.gameId = gameUid();
   state.recordKept = false;
   state.finished = false;
@@ -826,7 +825,7 @@ function newGame() {
   startHand();
   save();
   render();
-  toast('Nouvelle partie');
+  toast(tx('Nouvelle partie'));
 }
 
 // A game not started yet: changing the cave gives everyone the new amount.
@@ -849,7 +848,7 @@ function setEditing(on) {
   editing = on;
   leaveEditor();
   if (!on) {
-    for (const p of state.players) p.name = p.name.trim() || 'Joueur';
+    for (const p of state.players) p.name = p.name.trim() || tx('Joueur');
     if (state.blinds?.[1] && handUntouched() && !state.finished) {
       act(null);
       startHand();
@@ -873,27 +872,27 @@ function render() {
   document.body.classList.toggle('bank-mode', state.mode === 'bank');
   $('#playPanel').hidden = editing;
   $('#editPanel').hidden = !editing;
-  $('#editBtn').textContent = editing ? 'Terminé' : editLabel;
+  $('#editBtn').textContent = editing ? tx('Terminé') : editLabel;
   if (editing) {
     renderPlayerEditor(listEl, state.players, {
       onChange: save, onRemove: removePlayer, rerender: render,
-      removeText: (p) => (notStarted() || gameOver() ? null : `Retirer ${p.name} de cette partie ? Ses ${plural(p.stack, 'jeton')} sortent du jeu.`),
+      removeText: (p) => (notStarted() || gameOver() ? null : tx('Retirer {0} de cette partie ? Ses {1} sortent du jeu.', p.name, nb(p.stack, 'jeton'))),
     });
     renderRosterPicker($('#rosterPicker'), state.players, (r) => addPlayer(r), () => addPlayer(newRosterPlayer(), true), () => {
       const g = newGuest();
       if (g) addPlayer(g);
     });
     renderChoices($('#buyinChoices'), BUYIN_CHOICES, state.buyin, fmt, setBuyin, async () => {
-      const v = await askNumber({ title: 'Cave de départ', unit: 'jetons', value: state.buyin, max: 99999 });
+      const v = await askNumber({ title: tx('Cave de départ'), unit: tx('jetons'), value: state.buyin, max: 99999 });
       if (v) setBuyin(Math.round(v));
     });
     renderChoices($('#blindChoices'), BLIND_CHOICES.map((b) => b.join('/')), (state.blinds || [0, 0]).join('/'),
-      (b) => (b === '0/0' ? 'aucune' : b), (b) => { state.blinds = b.split('/').map(Number); save(); render(); });
-    renderChoices($('#valueChoices'), VALUE_CHOICES, state.chipValue, (c) => (c ? (c / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }) : 'rien'), (c) => { state.chipValue = c; save(); render(); }, async () => {
-      const v = await askNumber({ title: 'Valeur d’un jeton', unit: '€', decimals: 2, value: state.chipValue / 100, max: 1000 });
+      (b) => (b === '0/0' ? tx('aucune') : b), (b) => { state.blinds = b.split('/').map(Number); save(); render(); });
+    renderChoices($('#valueChoices'), VALUE_CHOICES, state.chipValue, (c) => (c ? (c / 100).toLocaleString(LOCALE, { style: 'currency', currency: 'EUR' }) : tx('rien')), (c) => { state.chipValue = c; save(); render(); }, async () => {
+      const v = await askNumber({ title: tx('Valeur d’un jeton'), unit: '€', decimals: 2, value: state.chipValue / 100, max: 1000 });
       if (v != null) { state.chipValue = Math.round(v * 100); save(); render(); }
     });
-    $('#endBtn').textContent = state.finished ? '🏁 Partie terminée' : '🏁 Terminer la partie';
+    $('#endBtn').textContent = state.finished ? tx('🏁 Partie terminée') : tx('🏁 Terminer la partie');
     $('#endBtn').disabled = state.finished;
   } else {
     renderList();
@@ -917,7 +916,7 @@ function renderChoices(box, values, current, label, onPick, onOther) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'chip other';
-    b.textContent = 'Autre…';
+    b.textContent = tx('Autre…');
     b.addEventListener('click', onOther);
     box.append(b);
   }
@@ -940,11 +939,11 @@ function askNumber({ title, unit = '', decimals = 0, value = null, max = 99999 }
     display.className = 'num-display';
     const hint = document.createElement('div');
     hint.className = 'stats-note';
-    hint.textContent = value ? `Actuellement : ${value.toLocaleString('fr-FR', { maximumFractionDigits: decimals })} ${unit}` : '';
+    hint.textContent = value ? tx('Actuellement : {0} {1}', value.toLocaleString(LOCALE, { maximumFractionDigits: decimals }), unit) : '';
     const pad = document.createElement('div');
     pad.className = 'keypad';
     const keys = ['1', '2', '3', 'back', '4', '5', '6', decimals ? ',' : 'clear', '7', '8', '9', '0', 'cancel', 'ok'];
-    const labels = { back: '⌫', clear: 'C', cancel: 'Annuler', ok: 'Valider' };
+    const labels = { back: '⌫', clear: 'C', cancel: tx('Annuler|fermer'), ok: tx('Valider'), ',': DECIMAL };
     for (const k of keys) {
       const b = document.createElement('button');
       b.type = 'button';
@@ -960,7 +959,7 @@ function askNumber({ title, unit = '', decimals = 0, value = null, max = 99999 }
     sheet.prepend(h, display, hint);
     const num = () => (text === '' ? null : parseFloat(text.replace(',', '.')));
     const show = () => {
-      display.textContent = `${text || '0'} ${unit}`;
+      display.textContent = `${text.replace(',', DECIMAL) || '0'} ${unit}`;
       display.classList.toggle('empty', !text);
     };
     const finish = (v) => {
@@ -972,8 +971,8 @@ function askNumber({ title, unit = '', decimals = 0, value = null, max = 99999 }
       if (k === 'cancel') return finish(null);
       if (k === 'ok') {
         const v = num();
-        if (v == null || v <= 0) { toast('Tape une valeur'); return; }
-        if (v > max) { toast(`${fmt(max)} au maximum`); return; }
+        if (v == null || v <= 0) { toast(tx('Tape une valeur')); return; }
+        if (v > max) { toast(tx('{0} au maximum', fmt(max))); return; }
         return finish(v);
       }
       sfx.key();
@@ -1010,12 +1009,19 @@ function askNumber({ title, unit = '', decimals = 0, value = null, max = 99999 }
   });
 }
 
+/* What a player did last is saved in French ('mise 20', 'gagne +35'…), the
+   way it always was: translated when shown. */
+function lastText(last) {
+  const word = (last || '').match(/^[^\d+]*/)[0].trim();
+  return word && tx(word) + last.slice(word.length);
+}
+
 function renderList() {
   listEl.textContent = '';
   if (!state.players.length) {
     const d = document.createElement('div');
     d.className = 'empty';
-    d.textContent = `Personne pour l’instant : touche « ${editLabel} » pour commencer.`;
+    d.textContent = tx('Personne pour l’instant : touche « {0} » pour commencer.', editLabel);
     listEl.append(d);
     return;
   }
@@ -1050,10 +1056,10 @@ function renderList() {
       const d = document.createElement('span');
       d.className = 'dealer';
       d.textContent = 'D';
-      d.title = 'Donneur';
+      d.title = tx('Donneur');
       name.append(d);
     }
-    for (const [id, label, title] of [[state.sbId, 'PB', 'Petite blinde'], [state.bbId, 'GB', 'Grosse blinde']]) {
+    for (const [id, label, title] of [[state.sbId, tx('PB'), tx('Petite blinde')], [state.bbId, tx('GB'), tx('Grosse blinde')]]) {
       if (p.id !== id || state.street > 0) continue;
       const bl = document.createElement('span');
       bl.className = 'dealer blind';
@@ -1064,7 +1070,7 @@ function renderList() {
     const sub = document.createElement('span');
     sub.className = 'sub';
     const n = shown(p);
-    sub.textContent = `${signed(n)}${p.rebuys ? ` · ${plural(p.rebuys, 'recave')}` : ''}`;
+    sub.textContent = `${signed(n)}${p.rebuys ? ` · ${nb(p.rebuys, 'recave')}` : ''}`;
     sub.classList.toggle('pos', n > 0);
     sub.classList.toggle('neg', n < 0);
     name.append(sub);
@@ -1076,7 +1082,7 @@ function renderList() {
     total.textContent = fmt(p.stack);
     const last = document.createElement('span');
     last.className = 'last';
-    last.textContent = p.folded ? 'couché' : outOfPot ? 'hors de ce pot' : p.bet ? (p.stack ? `mise ${fmt(p.bet)}` : `tapis ${fmt(p.bet)}`) : p.last || ' ';
+    last.textContent = p.folded ? tx('couché') : outOfPot ? tx('hors de ce pot') : p.bet ? (p.stack ? tx('mise {0}', fmt(p.bet)) : tx('tapis {0}', fmt(p.bet))) : lastText(p.last) || ' ';
     score.append(total, last);
 
     const box = document.createElement('div');
@@ -1128,7 +1134,7 @@ function renderSidePots() {
     const name = document.createElement('b');
     name.textContent = potShort(idx);
     const who = (state.potWon || [])[k];
-    text.append(name, done && who ? ` · gagné par ${names(who)}` : ` · ${contenders(pot)}`);
+    text.append(name, done && who ? tx(' · gagné par {0}', names(who)) : ` · ${contenders(pot)}`);
     const amount = document.createElement('span');
     amount.className = 'side-pot-amount';
     amount.textContent = fmt(pot.amount);
@@ -1140,7 +1146,8 @@ function renderSidePots() {
   if (win || !capped.length) return;
   const rule = document.createElement('div');
   rule.className = 'side-pots-rule';
-  rule.textContent = `${names(capped.map((p) => p.id))} ne peu${capped.length > 1 ? 'vent' : 't'} gagner que ${capped.length > 1 ? 'leur' : 'sa'} mise de chaque joueur.`;
+  const who = names(capped.map((p) => p.id));
+  rule.textContent = capped.length > 1 ? tx('{0} ne peuvent gagner que leur mise de chaque joueur.', who) : tx('{0} ne peut gagner que sa mise de chaque joueur.', who);
   box.append(rule);
 }
 
@@ -1151,19 +1158,19 @@ function renderEntry() {
   const potBtn = $('#potBtn');
   $('#redoBtn').hidden = !state.redo.length;
   potBtn.classList.toggle('on', state.mode === 'win');
-  potBtn.textContent = state.mode === 'win' ? 'Retour' : `🏆 ${fmt(state.pot)}`;
+  potBtn.textContent = state.mode === 'win' ? tx('Retour') : `🏆 ${fmt(state.pot)}`;
   potBtn.disabled = state.mode === 'bank' || (state.mode !== 'win' && !state.pot);
   const buyBtn = $('#buyBtn');
   buyBtn.disabled = !p || state.mode === 'win';
   buyBtn.classList.toggle('on', state.mode === 'bank');
-  buyBtn.textContent = state.mode === 'bank' ? 'Retour' : '🏦 Banque';
+  buyBtn.textContent = state.mode === 'bank' ? tx('Retour') : tx('🏦 Banque');
   for (const k of ['fold', 'allin']) $(`#keypad [data-k="${k}"]`).disabled = state.mode !== 'bet' || !p || p.folded;
   renderBankQuick();
   if (!p) {
     $('#entryDot').style.background = '';
-    $('#entryName').textContent = `Main ${state.hand}`;
-    $('#entryCalc').textContent = 'Ajoute des joueurs';
-    ok.textContent = 'Valider';
+    $('#entryName').textContent = tx('Main {0}', state.hand);
+    $('#entryCalc').textContent = tx('Ajoute des joueurs');
+    ok.textContent = tx('Valider');
     return;
   }
   const v = inputValue();
@@ -1176,41 +1183,41 @@ function renderEntry() {
     const idx = order[state.potIdx];
     const pot = lone ? null : pots[idx];
     const several = order.length > 1;
-    const label = pot && several ? potShort(idx) : 'Pot';
+    const label = pot && several ? potShort(idx) : tx('Pot');
     const amount = pot ? pot.amount : state.pot;
     $('#entryName').textContent = chosen.length
-      ? `${label} pour ${chosen.map((w) => w.name).join(' et ')}${chosen.length > 1 ? ' (partagé)' : ''}`
-      : pot && several ? `Qui gagne ${idx === 0 ? 'le principal' : `l’${label.toLowerCase()}`} ?` : 'Pot : touche le ou les gagnants';
-    $('#entryCalc').textContent = plural(amount, 'jeton');
-    ok.textContent = `Donner ${fmt(amount)}`;
+      ? tx('{0} pour {1}{2}', label, chosen.map((w) => w.name).join(tx(' et ')), chosen.length > 1 ? tx(' (partagé)') : '')
+      : pot && several ? idx === 0 ? tx('Qui gagne le principal ?') : tx('Qui gagne l’{0} ?', label.toLowerCase()) : tx('Pot : touche le ou les gagnants');
+    $('#entryCalc').textContent = nb(amount, 'jeton');
+    ok.textContent = tx('Donner {0}', fmt(amount));
     return;
   }
   $('#entryDot').style.background = p.color;
   if (state.mode === 'bank') {
     const chips = bankChips();
-    $('#entryName').textContent = `🏦 Banque · ${p.name} achète (déjà ${fmt(p.bought)})`;
+    $('#entryName').textContent = tx('🏦 Banque · {0} achète (déjà {1})', p.name, fmt(p.bought));
     $('#entryCalc').textContent = state.bankUnit === 'eur' && state.input
-      ? `${fmt(v)} € → ${plural(chips, 'jeton')}`
-      : `${plural(chips, 'jeton')}${state.chipValue ? ` = ${money(chips)}` : ''}`;
-    ok.textContent = `Acheter ${fmt(chips)}`;
+      ? `${fmt(v)} € → ${nb(chips, 'jeton')}`
+      : `${nb(chips, 'jeton')}${state.chipValue ? ` = ${money(chips)}` : ''}`;
+    ok.textContent = tx('Acheter {0}', fmt(chips));
     return;
   }
   const call = toCall(p);
-  const head = `Main ${state.hand} · ${STREETS[state.street] || 'Abattage'} · ${p.name}`;
+  const head = tx('Main {0} · {1} · {2}', state.hand, STREETS[state.street] || tx('Abattage'), p.name);
   if (p.folded) {
     $('#entryName').textContent = head;
-    $('#entryCalc').textContent = `Couché · pot ${fmt(state.pot)}`;
-    ok.textContent = 'Couché';
+    $('#entryCalc').textContent = tx('Couché · pot {0}', fmt(state.pot));
+    ok.textContent = tx('Couché|état');
     return;
   }
-  $('#entryName').textContent = `${head} · ${call ? `${fmt(call)} pour suivre` : 'parole possible'}`;
+  $('#entryName').textContent = `${head} · ${call ? tx('{0} pour suivre', fmt(call)) : tx('parole possible')}`;
   if (state.input) {
-    $('#entryCalc').textContent = `${fmt(p.stack)} − ${fmt(v)} = ${v > p.stack ? 'pas assez' : fmt(p.stack - v)}`;
-    ok.textContent = v === p.stack ? `Tapis ${fmt(v)}` : `Miser ${fmt(v)}`;
+    $('#entryCalc').textContent = `${fmt(p.stack)} − ${fmt(v)} = ${v > p.stack ? tx('pas assez') : fmt(p.stack - v)}`;
+    ok.textContent = v === p.stack ? tx('Tapis {0}', fmt(v)) : tx('Miser {0}', fmt(v));
   } else {
     // With side pots, the pots are listed just above.
-    $('#entryCalc').textContent = contested().length > 1 ? `Tapis ${fmt(p.stack)}` : `Tapis ${fmt(p.stack)} · pot ${fmt(state.pot)}`;
-    ok.textContent = call ? (call === p.stack ? `Tapis ${fmt(call)}` : `Suivre ${fmt(call)}`) : 'Parole';
+    $('#entryCalc').textContent = contested().length > 1 ? tx('Tapis {0}|pile', fmt(p.stack)) : tx('Tapis {0} · pot {1}', fmt(p.stack), fmt(state.pot));
+    ok.textContent = call ? (call === p.stack ? tx('Tapis {0}', fmt(call)) : tx('Suivre {0}', fmt(call))) : tx('Parole');
   }
 }
 

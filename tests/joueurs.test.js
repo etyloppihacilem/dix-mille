@@ -38,7 +38,7 @@ const HISTORY = Array.from({ length: 60 }, (_, i) => {
   const url = `http://127.0.0.1:${server.address().port}/joueurs.html`;
   const errors = [];
   const open = async ({ height = 780, init, scheme = 'light' } = {}) => {
-    const ctx = await browser.newContext({ viewport: { width: 412, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: scheme, serviceWorkers: 'block' });
+    const ctx = await browser.newContext({ locale: 'fr-FR', viewport: { width: 412, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: scheme, serviceWorkers: 'block' });
     const pg = await ctx.newPage();
     pg.on('pageerror', (e) => errors.push(e.message));
     pg.on('dialog', (d) => d.accept(d.type() === 'prompt' ? 'Zoé' : undefined));

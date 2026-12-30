@@ -49,7 +49,7 @@ const PLAY = {
   const errors = [];
 
   const open = async (game) => {
-    const ctx = await browser.newContext({ viewport: { width: 412, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+    const ctx = await browser.newContext({ locale: 'fr-FR', viewport: { width: 412, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
     const pg = await ctx.newPage();
     pg.setDefaultTimeout(5000);
     pg.on('pageerror', (e) => errors.push(`${game}: ${e.message}`));

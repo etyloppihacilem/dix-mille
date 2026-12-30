@@ -2,7 +2,8 @@
 
 /* Rules of each game, opened by the (?) button next to its name
    (#rulesBtn, whose data-rules names the game).
-   A section has a title and lines and / or a table (first row: headings). */
+   A section has a title and lines and / or a table (first row: headings).
+   Written in French; each text has its English line in en.js. */
 
 const RULES = {
   'dix-mille': {
@@ -192,6 +193,9 @@ const RULES = {
   },
 };
 
+// A text of the rules in the language of the app ('1 000' is a number).
+const ruleText = (text) => (/^\d{1,3}( \d{3})+$/.test(text) ? fmt(Number(text.replace(/ /g, ''))) : tx(text));
+
 function rulesTable(rows) {
   const wrap = document.createElement('div');
   wrap.className = 'stats-table-wrap';
@@ -202,7 +206,7 @@ function rulesTable(rows) {
     cells.forEach((text, j) => {
       const cell = document.createElement(i === 0 || j === 0 ? 'th' : 'td');
       if (cell.tagName === 'TH') cell.scope = i === 0 ? 'col' : 'row';
-      cell.textContent = text;
+      cell.textContent = ruleText(text);
       tr.append(cell);
     });
     (i === 0 ? table.createTHead() : table.tBodies[0] || table.createTBody()).append(tr);
@@ -219,25 +223,25 @@ function openRules(rules) {
   const sheet = document.createElement('div');
   sheet.className = 'stats-sheet rules-sheet';
   sheet.setAttribute('role', 'dialog');
-  sheet.setAttribute('aria-label', rules.title);
+  sheet.setAttribute('aria-label', tx(rules.title));
   sheet.tabIndex = -1;
 
   const head = document.createElement('div');
   head.className = 'stats-head';
   const h = document.createElement('h2');
-  h.textContent = rules.title;
+  h.textContent = tx(rules.title);
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'icon-btn';
   close.textContent = '✕';
-  close.setAttribute('aria-label', 'Fermer');
+  close.setAttribute('aria-label', tx('Fermer'));
   close.addEventListener('click', closeStats);
   head.append(h, close);
   sheet.append(head);
 
   for (const s of rules.sections) {
     const h3 = document.createElement('h3');
-    h3.textContent = s.title;
+    h3.textContent = tx(s.title);
     sheet.append(h3);
     if (s.table) sheet.append(rulesTable(s.table));
     if (s.lines) {
@@ -245,7 +249,7 @@ function openRules(rules) {
       ul.className = 'stats-list';
       for (const line of s.lines) {
         const li = document.createElement('li');
-        li.textContent = line;
+        li.textContent = ruleText(line);
         ul.append(li);
       }
       sheet.append(ul);

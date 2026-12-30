@@ -21,7 +21,7 @@ function niceStep(range, count) {
   return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * pow;
 }
 
-const compact = (n) => (Math.abs(n) >= 1000 ? `${fmt(Math.round(n / 100) / 10)} k` : fmt(n));
+const compact = (n) => (Math.abs(n) >= 1000 ? tx('{0} k', fmt(Math.round(n / 100) / 10)) : fmt(n));
 
 // Value of a series at turn x: its last point at or before x.
 function valueAt(points, x) {
@@ -48,7 +48,7 @@ function lineChart(series, opts = {}) {
 
   const wrap = document.createElement('div');
   wrap.className = 'chart';
-  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': opts.label || 'Progression des scores' });
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': opts.label || tx('Progression des scores') });
   wrap.append(svg);
 
   // Grid and y ticks.
@@ -69,7 +69,7 @@ function lineChart(series, opts = {}) {
   if (opts.target) {
     svg.append(svgEl('line', { x1: m.l, x2: W - m.r, y1: Y(opts.target), y2: Y(opts.target), class: 'target' }));
     const t = svgEl('text', { x: m.l + 4, y: Y(opts.target) - 4, class: 'tick target-label', 'text-anchor': 'start' });
-    t.textContent = opts.targetLabel ?? `objectif ${fmt(opts.target)}`;
+    t.textContent = opts.targetLabel ?? tx('objectif {0}', fmt(opts.target));
     svg.append(t);
   }
 
@@ -112,7 +112,7 @@ function lineChart(series, opts = {}) {
     tip.textContent = '';
     const head = document.createElement('div');
     head.className = 'chart-tip-head';
-    head.textContent = `${opts.xTitle || 'Tour'} ${x}`;
+    head.textContent = `${opts.xTitle || tx('Tour')} ${x}`;
     tip.append(head);
     for (const [s, v] of rows) {
       const row = document.createElement('div');
@@ -265,7 +265,7 @@ function settleDebts(balances) {
   return out;
 }
 
-const euros = (cents) => (cents / 100).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' });
+const euros = (cents) => (cents / 100).toLocaleString(LOCALE, { style: 'currency', currency: 'EUR' });
 
 /* Balances and reimbursements of a poker game, as in Tricount: a bar per
    player, then who pays whom, each payment ticked once done, and a summary
@@ -274,7 +274,7 @@ const euros = (cents) => (cents / 100).toLocaleString('fr-FR', { style: 'currenc
 function settlementView(opts) {
   const box = document.createElement('div');
   box.className = 'settle';
-  const amount = (chips) => (opts.chipValue ? euros(chips * opts.chipValue) : `${fmt(chips)} jeton${chips > 1 ? 's' : ''}`);
+  const amount = (chips) => (opts.chipValue ? euros(chips * opts.chipValue) : nb(chips, 'jeton'));
   const sign = (v) => (v > 0 ? '+' : v < 0 ? '−' : '');
   const paid = { ...(opts.paid || {}) };
   const max = Math.max(1, ...opts.balances.map((b) => Math.abs(b.v)));
@@ -309,9 +309,9 @@ function settlementView(opts) {
   status.className = 'stats-note';
   const update = () => {
     const left = debts.filter((d) => !paid[d.key]).length;
-    status.textContent = !debts.length ? 'Personne ne doit rien : tout le monde repart à l’équilibre.'
-      : left ? `${left} remboursement${left > 1 ? 's' : ''} à faire sur ${debts.length} · touche-en un une fois réglé.`
-        : 'Tout est remboursé 🎉';
+    status.textContent = !debts.length ? tx('Personne ne doit rien : tout le monde repart à l’équilibre.')
+      : left ? tx('{0} à faire sur {1} · touche-en un une fois réglé.', nb(left, 'remboursement'), debts.length)
+        : tx('Tout est remboursé 🎉');
   };
   for (const d of debts) {
     const row = document.createElement('button');
@@ -323,7 +323,7 @@ function settlementView(opts) {
     from.textContent = d.from.name;
     const to = document.createElement('strong');
     to.textContent = d.to.name;
-    who.append(from, ' doit à ', to);
+    who.append(from, tx(' doit à '), to);
     const val = document.createElement('span');
     val.className = 'settle-amount';
     val.textContent = amount(d.v);
@@ -343,25 +343,25 @@ function settlementView(opts) {
   box.append(list, status);
 
   const text = () => [
-    opts.title || 'Poker',
-    ...(opts.chipValue ? [`1 jeton = ${euros(opts.chipValue)}`] : []),
+    opts.title || tx('Poker'),
+    ...(opts.chipValue ? [tx('1 jeton = {0}', euros(opts.chipValue))] : []),
     '',
-    'Soldes :',
-    ...[...opts.balances].sort((x, y) => y.v - x.v).map((b) => `• ${b.p.name} : ${sign(b.v)}${amount(Math.abs(b.v))}`),
+    tx('Soldes :'),
+    ...[...opts.balances].sort((x, y) => y.v - x.v).map((b) => tx('• {0} : {1}{2}', b.p.name, sign(b.v), amount(Math.abs(b.v)))),
     '',
-    debts.length ? 'Remboursements :' : 'Personne ne doit rien.',
-    ...debts.map((d) => `• ${d.from.name} → ${d.to.name} : ${amount(d.v)}${paid[d.key] ? ' ✓' : ''}`),
+    debts.length ? tx('Remboursements :') : tx('Personne ne doit rien.'),
+    ...debts.map((d) => tx('• {0} → {1} : {2}{3}', d.from.name, d.to.name, amount(d.v), paid[d.key] ? ' ✓' : '')),
   ].join('\n');
   const share = document.createElement('button');
   share.type = 'button';
   share.className = 'wide-btn settle-share';
-  share.textContent = '📤 Partager le récap';
+  share.textContent = tx('📤 Partager le récap');
   share.addEventListener('click', async () => {
     const t = text();
     try {
-      if (navigator.share) { await navigator.share({ title: opts.title || 'Poker', text: t }); return; }
+      if (navigator.share) { await navigator.share({ title: opts.title || tx('Poker'), text: t }); return; }
     } catch (e) { if (e && e.name === 'AbortError') return; }
-    try { await navigator.clipboard.writeText(t); toast('Récap copié'); } catch (e) { toast('Copie impossible'); }
+    try { await navigator.clipboard.writeText(t); toast(tx('Récap copié')); } catch (e) { toast(tx('Copie impossible')); }
   });
   box.append(share);
   return box;
@@ -387,7 +387,7 @@ function openStats(opts) {
   close.type = 'button';
   close.className = 'icon-btn';
   close.textContent = '✕';
-  close.setAttribute('aria-label', 'Fermer');
+  close.setAttribute('aria-label', tx('Fermer'));
   close.addEventListener('click', closeStats);
   head.append(h, close);
   sheet.append(head);
@@ -411,19 +411,19 @@ function openStats(opts) {
     sheet.append(block.el);
   }
 
-  section('Progression');
+  section(tx('Progression'));
   if (opts.series && opts.series.some((s) => s.points.length > 1)) {
     if (opts.series.length > 1) sheet.append(legend(opts.series));
     sheet.append(lineChart(opts.series, opts.chart));
     const hint = document.createElement('p');
     hint.className = 'stats-note';
-    const unit = opts.chart?.xName || 'tour';
-    hint.textContent = `${opts.chart?.yName || 'Score cumulé'} à chaque ${unit} (axe horizontal) · touche le graphique pour le détail.`;
+    const unit = opts.chart?.xName || tx('tour');
+    hint.textContent = tx('{0} à chaque {1} (axe horizontal) · touche le graphique pour le détail.', opts.chart?.yName || tx('Score cumulé'), unit);
     sheet.append(hint);
   } else {
     const p = document.createElement('p');
     p.className = 'stats-note';
-    p.textContent = opts.chartNote || 'Pas encore assez de tours pour tracer la progression.';
+    p.textContent = opts.chartNote || tx('Pas encore assez de tours pour tracer la progression.');
     sheet.append(p);
   }
 
@@ -451,14 +451,14 @@ function openStats(opts) {
     const ng = document.createElement('button');
     ng.type = 'button';
     ng.className = 'wide-btn danger';
-    ng.textContent = 'Nouvelle partie';
+    ng.textContent = tx('Nouvelle partie');
     ng.addEventListener('click', () => { closeStats(); opts.onNewGame(); });
     actions.append(ng);
   }
   const back = document.createElement('button');
   back.type = 'button';
   back.className = 'wide-btn primary';
-  back.textContent = opts.closeLabel || 'Revenir à la partie';
+  back.textContent = opts.closeLabel || tx('Revenir à la partie');
   back.addEventListener('click', closeStats);
   actions.append(back);
   sheet.append(actions);

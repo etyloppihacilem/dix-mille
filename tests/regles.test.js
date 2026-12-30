@@ -32,7 +32,7 @@ function serve() {
   try {
     // Installed on Android, keyboard up, narrow phone; day and night.
     for (const [width, height, theme] of [[412, 780, 'light'], [412, 780, 'dark'], [412, 430, 'light'], [360, 640, 'light']]) {
-      const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+      const ctx = await browser.newContext({ locale: 'fr-FR', viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
       await ctx.addInitScript((t) => localStorage.setItem('theme', t), theme);
       const pg = await ctx.newPage();
       const errors = [];

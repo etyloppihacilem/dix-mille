@@ -49,10 +49,10 @@ const value = (id) => {
 
 // Why the game cannot be saved yet, or null.
 function problem() {
-  if (!draft.title.trim()) return 'Donne le nom du jeu';
-  if (draft.players.length < 2) return 'Choisis au moins deux joueurs';
-  if (draft.mode === 'winner' && !draft.players.includes(draft.winner)) return 'Touche le gagnant';
-  if (draft.mode === 'points' && draft.players.some((id) => value(id) == null)) return 'Entre les points de chacun';
+  if (!draft.title.trim()) return tx('Donne le nom du jeu');
+  if (draft.players.length < 2) return tx('Choisis au moins deux joueurs');
+  if (draft.mode === 'winner' && !draft.players.includes(draft.winner)) return tx('Touche le gagnant');
+  if (draft.mode === 'points' && draft.players.some((id) => value(id) == null)) return tx('Entre les points de chacun');
   return null;
 }
 
@@ -81,15 +81,15 @@ function renderMode() {
   const box = $('#mode');
   box.textContent = '';
   box.append(
-    chip('Un seul vainqueur', draft.mode === 'winner', () => { draft.mode = 'winner'; saveDraft(); render(); }),
-    chip('Aux points', draft.mode === 'points', () => { draft.mode = 'points'; saveDraft(); render(); }),
+    chip(tx('Un seul vainqueur'), draft.mode === 'winner', () => { draft.mode = 'winner'; saveDraft(); render(); }),
+    chip(tx('Aux points'), draft.mode === 'points', () => { draft.mode = 'points'; saveDraft(); render(); }),
   );
   const low = $('#lowRow');
   low.hidden = draft.mode !== 'points';
   low.textContent = '';
   low.append(
-    chip('Le plus de points gagne', !draft.low, () => { draft.low = false; saveDraft(); render(); }),
-    chip('Le moins de points gagne', draft.low, () => { draft.low = true; saveDraft(); render(); }),
+    chip(tx('Le plus de points gagne'), !draft.low, () => { draft.low = false; saveDraft(); render(); }),
+    chip(tx('Le moins de points gagne'), draft.low, () => { draft.low = true; saveDraft(); render(); }),
   );
 }
 
@@ -117,11 +117,11 @@ function renderPlayers() {
     saveDraft();
     render();
   }, 'roster-new'));
-  add('+ Nouveau joueur', () => {
-    const name = prompt('Nom du nouveau joueur :');
+  add(tx('+ Nouveau joueur'), () => {
+    const name = prompt(tx('Nom du nouveau joueur :'));
     return name && name.trim() ? newRosterPlayer(name.trim()) : null;
   });
-  add('+ Invité', newGuest);
+  add(tx('+ Invité'), newGuest);
 }
 
 function renderResult() {
@@ -135,7 +135,7 @@ function renderResult() {
     if (draft.mode === 'winner') {
       const won = draft.winner === id;
       row.classList.toggle('selected', won);
-      const b = el('button', 'mini-btn win-btn' + (won ? ' on' : ''), won ? '🏆 Gagnant' : 'Gagnant ?');
+      const b = el('button', 'mini-btn win-btn' + (won ? ' on' : ''), won ? tx('🏆 Gagnant') : tx('Gagnant ?'));
       b.type = 'button';
       b.addEventListener('click', () => {
         draft.winner = won ? null : id;
@@ -148,7 +148,7 @@ function renderResult() {
       // Phone number pads often lack a minus key: ± toggles the sign.
       const sign = el('button', 'mini-btn', '±');
       sign.type = 'button';
-      sign.setAttribute('aria-label', `Changer le signe des points de ${p.name}`);
+      sign.setAttribute('aria-label', tx('Changer le signe des points de {0}', p.name));
       sign.addEventListener('click', () => {
         const v = String(draft.scores[id] || '');
         draft.scores[id] = v.startsWith('-') ? v.slice(1) : `-${v}`;
@@ -158,9 +158,9 @@ function renderResult() {
       const input = el('input', 'name-input score-input');
       input.inputMode = 'numeric';
       input.autocomplete = 'off';
-      input.placeholder = 'points';
+      input.placeholder = tx('points');
       input.value = draft.scores[id] ?? '';
-      input.setAttribute('aria-label', `Points de ${p.name}`);
+      input.setAttribute('aria-label', tx('Points de {0}', p.name));
       input.addEventListener('input', () => {
         draft.scores[id] = input.value.replace(/[^\d-]/g, '');
         saveDraft();
@@ -177,7 +177,7 @@ function renderSave() {
   const why = problem();
   const btn = $('#saveBtn');
   btn.disabled = !!why;
-  btn.textContent = why || `Enregistrer la partie de ${draft.title.trim()}`;
+  btn.textContent = why || tx('Enregistrer la partie de {0}', draft.title.trim());
 }
 
 function save() {
@@ -196,7 +196,7 @@ function save() {
   const title = draft.title.trim();
   recordGame({ gameId: gameUid(), game: 'autre', title, mode: draft.mode, lowWins: draft.mode === 'points' && draft.low, players, winners });
   sfx.win();
-  toast(`Partie de ${title} enregistrée : 🏆 ${winners.map((id) => rosterById(id).name).join(' et ')}`, 3000);
+  toast(tx('Partie de {0} enregistrée : 🏆 {1}', title, winners.map((id) => rosterById(id).name).join(tx(' et '))), 3000);
   // Same game and players for the next one, fresh results.
   draft.scores = {};
   draft.winner = null;
@@ -214,7 +214,7 @@ function renderSaved() {
     const icon = el('span', 'past-game-icon', gameInfo(g).icon);
     icon.style.background = gameInfo(g).color;
     const body = el('div', 'past-game-body');
-    const date = new Date(g.endedAt).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const date = new Date(g.endedAt).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     body.append(el('div', 'past-game-title', `${g.title} · ${date}`));
     const order = [...g.players].sort((a, b) => (g.lowWins ? a.score - b.score : b.score - a.score));
     body.append(el('div', 'past-game-scores', order.map((p) => {
@@ -223,9 +223,9 @@ function renderSaved() {
     }).join(' · ')));
     const del = el('button', 'past-btn del', '✕');
     del.type = 'button';
-    del.setAttribute('aria-label', 'Supprimer cette partie');
+    del.setAttribute('aria-label', tx('Supprimer cette partie'));
     del.addEventListener('click', () => {
-      if (!confirm('Supprimer cette partie des statistiques ?')) return;
+      if (!confirm(tx('Supprimer cette partie des statistiques ?'))) return;
       unrecordGame(g.gameId);
       render();
     });

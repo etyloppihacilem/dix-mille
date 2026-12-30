@@ -6,10 +6,10 @@
 const STORAGE_KEY = 'scoppa-state-v1';
 const TARGETS = [11, 16, 21, 31];
 const POINTS = [
-  { key: 'cartes', label: 'Carte', hint: 'le plus de cartes' },
-  { key: 'deniers', label: 'Denari', hint: '' },
-  { key: 'settebello', label: 'Settebello', hint: '' },
-  { key: 'primiera', label: 'Primiera', hint: 'la meilleure primiera' },
+  { key: 'cartes', label: tx('Carte'), hint: tx('le plus de cartes') },
+  { key: 'deniers', label: tx('Denari'), hint: '' },
+  { key: 'settebello', label: tx('Settebello'), hint: '' },
+  { key: 'primiera', label: tx('Primiera'), hint: tx('la meilleure primiera') },
 ];
 
 /* ---------- State ---------- */
@@ -138,7 +138,7 @@ function change(fn) {
 
 function undo() {
   const h = state.history.pop();
-  if (!h) { toast('Rien à annuler'); return; }
+  if (!h) { toast(tx('Rien à annuler')); return; }
   state.recordKept = false;
   sfx.undo();
   state.redo.push(capture());
@@ -179,22 +179,22 @@ function showStats() {
 
   const w = winner();
   const best = Math.max(0, ...teams.map((p) => total(p.id)));
-  const leaders = teams.filter((p) => total(p.id) === best).map((p) => p.name).join(' et ');
+  const leaders = teams.filter((p) => total(p.id) === best).map((p) => p.name).join(tx(' et '));
   const n = state.manches.length;
   openStats({
-    title: w ? 'Fin de partie' : 'Statistiques',
-    headline: `${w ? `🏆 ${w.name}` : `👑 ${leaders}`} : ${best} points · ${n} manche${n > 1 ? 's' : ''}`,
+    title: w ? tx('Fin de partie') : tx('Statistiques'),
+    headline: tx('{0} : {1} points · {2}', w ? `🏆 ${w.name}` : `👑 ${leaders}`, best, nb(n, 'manche')),
     series,
-    chart: { target: state.target, xName: 'manche', xTitle: 'Manche' },
+    chart: { target: state.target, xName: tx('manche'), xTitle: tx('Manche') },
     tables: [{
-      title: 'Résumé',
+      title: tx('Résumé'),
       players: teams,
       rows: [
-        ['Total', ...teams.map((p) => total(p.id))],
-        ['Manches gagnées', ...teams.map((p) => won(p.id))],
-        ['Meilleure manche', ...teams.map((p) => bestManche(p.id))],
+        [tx('Total'), ...teams.map((p) => total(p.id))],
+        [tx('Manches gagnées'), ...teams.map((p) => won(p.id))],
+        [tx('Meilleure manche'), ...teams.map((p) => bestManche(p.id))],
         ...POINTS.map((pt) => [pt.label, ...teams.map((p) => count(p.id, pt.key))]),
-        ['Scope', ...teams.map((p) => scopes(p.id))],
+        [tx('Scope'), ...teams.map((p) => scopes(p.id))],
       ],
     }],
     onNewGame: newGame,
@@ -206,8 +206,8 @@ function showStats() {
 /* ---------- Primiera calculator ---------- */
 
 // Best card of each suit: 7 = 21, 6 = 18, 1 = 16, 5 = 15 … 2 = 12, heads = 10.
-const PRIM_CARDS = [['7', 21], ['6', 18], ['1', 16], ['5', 15], ['4', 14], ['3', 13], ['2', 12], ['Tête', 10]];
-const SUITS = ['Denari', 'Coppe', 'Spade', 'Bastoni'];
+const PRIM_CARDS = [['7', 21], ['6', 18], ['1', 16], ['5', 15], ['4', 14], ['3', 13], ['2', 12], [tx('Tête'), 10]];
+const SUITS = [tx('Denari'), 'Coppe', 'Spade', 'Bastoni'];
 let primTeam = null;
 
 const primOf = (pid) => {
@@ -220,11 +220,11 @@ const primTotal = (pid) => primOf(pid).reduce((t, v) => t + (v ?? 0), 0);
 // A team missing a suit has no primiera; the best complete total wins, a tie gives it to nobody.
 function primWinner() {
   const ranked = state.players.filter((p) => primComplete(p.id)).sort((a, b) => primTotal(b.id) - primTotal(a.id));
-  if (!ranked.length) return { winner: null, why: 'Choisis la meilleure carte de chaque couleur.' };
+  if (!ranked.length) return { winner: null, why: tx('Choisis la meilleure carte de chaque couleur.') };
   if (ranked.length > 1 && primTotal(ranked[0].id) === primTotal(ranked[1].id)) {
-    return { winner: null, why: `Égalité à ${primTotal(ranked[0].id)} : personne ne marque.` };
+    return { winner: null, why: tx('Égalité à {0} : personne ne marque.', primTotal(ranked[0].id)) };
   }
-  return { winner: ranked[0], why: `${ranked[0].name} : ${primTotal(ranked[0].id)} points` };
+  return { winner: ranked[0], why: tx('{0} : {1} points', ranked[0].name, primTotal(ranked[0].id)) };
 }
 
 function openPrimiera() {
@@ -238,15 +238,15 @@ function renderPrimiera() {
   overlay.id = 'statsOverlay';
   const sheet = el('div', 'stats-sheet prim-sheet');
   sheet.setAttribute('role', 'dialog');
-  sheet.setAttribute('aria-label', 'Calcul de la primiera');
+  sheet.setAttribute('aria-label', tx('Calcul de la primiera'));
 
   const head = el('div', 'stats-head');
   const close = el('button', 'icon-btn', '✕');
   close.type = 'button';
-  close.setAttribute('aria-label', 'Fermer');
+  close.setAttribute('aria-label', tx('Fermer'));
   close.addEventListener('click', closeStats);
-  head.append(el('h2', '', 'Primiera'), close);
-  sheet.append(head, el('p', 'stats-note', 'Pour chaque couleur, touche la meilleure carte de l’équipe.'));
+  head.append(el('h2', '', tx('Primiera')), close);
+  sheet.append(head, el('p', 'stats-note', tx('Pour chaque couleur, touche la meilleure carte de l’équipe.')));
 
   const tabs = el('div', 'prim-tabs');
   for (const p of state.players) {
@@ -267,7 +267,7 @@ function renderPrimiera() {
       const b = el('button', 'prim-card' + (cards[i] === value ? ' on' : ''));
       b.type = 'button';
       b.append(el('span', 'prim-card-label' + (label.length > 1 ? ' long' : ''), label), el('span', 'prim-card-value', value));
-      b.setAttribute('aria-label', `${suit} : ${label}, ${value} points`);
+      b.setAttribute('aria-label', tx('{0} : {1}, {2} points', suit, label, value));
       b.addEventListener('click', () => {
         sfx.key();
         cards[i] = cards[i] === value ? null : value;
@@ -283,7 +283,7 @@ function renderPrimiera() {
   sheet.append(el('p', 'stats-headline prim-result', why));
 
   const actions = el('div', 'stats-actions');
-  const apply = el('button', 'wide-btn primary', winner ? `Donner la primiera à ${winner.name}` : 'Personne ne marque la primiera');
+  const apply = el('button', 'wide-btn primary', winner ? tx('Donner la primiera à {0}', winner.name) : tx('Personne ne marque la primiera'));
   apply.type = 'button';
   apply.disabled = !state.players.some((p) => primComplete(p.id));
   apply.addEventListener('click', () => {
@@ -291,7 +291,7 @@ function renderPrimiera() {
     sfx.key();
     change(() => { state.current.points.primiera = winner ? winner.id : null; });
   });
-  const reset = el('button', 'wide-btn', 'Effacer les cartes');
+  const reset = el('button', 'wide-btn', tx('Effacer les cartes'));
   reset.type = 'button';
   reset.addEventListener('click', () => { state.current.prim = {}; save(); renderPrimiera(); });
   actions.append(apply, reset);
@@ -317,12 +317,12 @@ function addScope(pid, d) {
 }
 
 function validateManche() {
-  if (isEmpty(state.current)) { toast('Aucun point dans cette manche'); return; }
+  if (isEmpty(state.current)) { toast(tx('Aucun point dans cette manche')); return; }
   const before = winner();
   change(() => {
     if (state.editIndex != null) {
       state.manches[state.editIndex] = { ...state.manches[state.editIndex], ...state.current };
-      toast(`Manche ${state.editIndex + 1} modifiée`);
+      toast(tx('Manche {0} modifiée', state.editIndex + 1));
     } else {
       state.manches.push(state.current);
     }
@@ -332,7 +332,7 @@ function validateManche() {
   const w = winner();
   if (w && w !== before) {
     sfx.win();
-    toast(`🏆 ${w.name} gagne avec ${total(w.id)} points !`, 3500);
+    toast(tx('🏆 {0} gagne avec {1} points !', w.name, total(w.id)), 3500);
     setTimeout(showStats, 900);
   }
   else sfx.add();
@@ -341,7 +341,7 @@ function validateManche() {
 
 function editManche(i) {
   if (!isEmpty(state.current) && state.editIndex == null &&
-      !confirm('Abandonner les points saisis pour la manche en cours ?')) return;
+      !confirm(tx('Abandonner les points saisis pour la manche en cours ?'))) return;
   change(() => {
     const m = state.manches[i];
     state.current = { points: { ...m.points }, scopes: { ...m.scopes }, prim: JSON.parse(JSON.stringify(m.prim || {})) };
@@ -355,7 +355,7 @@ function cancelEdit() {
 }
 
 function deleteManche(i) {
-  if (!confirm(`Supprimer la manche ${i + 1} ?`)) return;
+  if (!confirm(tx('Supprimer la manche {0} ?', i + 1))) return;
   change(() => {
     state.manches.splice(i, 1);
     if (state.editIndex === i) { state.current = emptyManche(); state.editIndex = null; }
@@ -364,13 +364,13 @@ function deleteManche(i) {
 }
 
 function addTeam() {
-  state.players.push({ id: uid(), members: [], name: `Équipe ${state.players.length + 1}`, color: freeColor(state.players) });
+  state.players.push({ id: uid(), members: [], name: tx('Équipe {0}', state.players.length + 1), color: freeColor(state.players) });
   save();
   render();
 }
 
 function removeTeam(t) {
-  if (!notStarted() && !gameOver() && !confirm(`Retirer l’équipe ${t.name} de la partie ?`)) return;
+  if (!notStarted() && !gameOver() && !confirm(tx('Retirer l’équipe {0} de la partie ?', t.name))) return;
   if (gameOver()) state.recordKept = true;
   state.players = state.players.filter((p) => p !== t);
   save();
@@ -389,7 +389,7 @@ function toggleMember(team, pid) {
 }
 
 function newPlayer() {
-  const name = prompt('Nom du nouveau joueur :');
+  const name = prompt(tx('Nom du nouveau joueur :'));
   if (name == null) return;
   showNewPlayer(newRosterPlayer(name.trim()));
 }
@@ -408,10 +408,10 @@ function renderTeamEditor(box) {
     const card = el('section', 'team-edit');
     card.style.setProperty('--pc', t.color);
     const head = el('div', 'team-edit-head');
-    head.append(el('span', 'dot'), el('strong', '', t.members.length ? t.name : `Équipe ${i + 1}`));
+    head.append(el('span', 'dot'), el('strong', '', t.members.length ? t.name : tx('Équipe {0}', i + 1)));
     const del = el('button', 'del-btn', '✕');
     del.type = 'button';
-    del.setAttribute('aria-label', `Retirer l’équipe ${t.name}`);
+    del.setAttribute('aria-label', tx('Retirer l’équipe {0}', t.name));
     del.addEventListener('click', () => removeTeam(t));
     head.append(del);
     card.append(head);
@@ -425,18 +425,18 @@ function renderTeamEditor(box) {
       b.addEventListener('click', () => toggleMember(t, r.id));
       chips.append(b);
     }
-    if (!t.members.length) chips.append(el('span', 'picker-label', 'Touche les joueurs de cette équipe'));
+    if (!t.members.length) chips.append(el('span', 'picker-label', tx('Touche les joueurs de cette équipe')));
     card.append(chips);
     box.append(card);
   });
   const add = el('div', 'chips roster-picker');
-  const nt = el('button', 'chip roster-new', '+ Équipe');
+  const nt = el('button', 'chip roster-new', tx('+ Équipe'));
   nt.type = 'button';
   nt.addEventListener('click', addTeam);
-  const np = el('button', 'chip roster-new', '+ Nouveau joueur');
+  const np = el('button', 'chip roster-new', tx('+ Nouveau joueur'));
   np.type = 'button';
   np.addEventListener('click', newPlayer);
-  const ng = el('button', 'chip roster-new', '+ Invité');
+  const ng = el('button', 'chip roster-new', tx('+ Invité'));
   ng.type = 'button';
   ng.addEventListener('click', () => { const g = newGuest(); if (g) showNewPlayer(g); });
   add.append(nt, np, ng);
@@ -444,7 +444,7 @@ function renderTeamEditor(box) {
 }
 
 function newGame() {
-  if (!confirm('Effacer toutes les manches ?')) return;
+  if (!confirm(tx('Effacer toutes les manches ?'))) return;
   state.manches = [];
   state.gameId = gameUid();
   state.recordKept = false;
@@ -454,7 +454,7 @@ function newGame() {
   state.redo = [];
   save();
   render();
-  toast('Nouvelle partie');
+  toast(tx('Nouvelle partie'));
 }
 
 function setEditing(on) {
@@ -480,7 +480,7 @@ function render() {
   $('#sheet').hidden = editing;
   $('#players').hidden = !editing;
   $('#board').hidden = editing;
-  $('#editBtn').textContent = editing ? 'Terminé' : 'Équipes';
+  $('#editBtn').textContent = editing ? tx('Terminé') : tx('Équipes');
   if (editing) {
     renderTeamEditor($('#players'));
     renderTargets();
@@ -489,7 +489,7 @@ function render() {
     renderSheet();
   }
   $('#redoBtn').hidden = !state.redo.length;
-  $('#validateBtn').textContent = state.editIndex != null ? `Enregistrer la manche ${state.editIndex + 1}` : 'Valider la manche';
+  $('#validateBtn').textContent = state.editIndex != null ? tx('Enregistrer la manche {0}', state.editIndex + 1) : tx('Valider la manche');
 }
 
 function renderTargets() {
@@ -518,10 +518,10 @@ function renderBoard() {
     card.append(name, score);
     board.append(card);
   }
-  const count = `${state.manches.length} manche${state.manches.length > 1 ? 's' : ''}`;
+  const count = nb(state.manches.length, 'manche');
   const info = el('div', 'board-info' + (w ? ' won' : ''), w
-    ? `🏆 ${w.name} gagne · ${count}`
-    : `Partie en ${state.target} · ${count}`);
+    ? tx('🏆 {0} gagne · {1}', w.name, count)
+    : tx('Partie en {0} · {1}', state.target, count));
   if (w) {
     const stats = el('button', 'link-btn stats-link', '📊 Stats');
     stats.type = 'button';
@@ -535,7 +535,7 @@ function renderSheet() {
   const sheet = $('#sheet');
   sheet.textContent = '';
   if (!state.players.length) {
-    sheet.append(el('div', 'empty', 'Personne pour l’instant : touche « Équipes » pour commencer.'));
+    sheet.append(el('div', 'empty', tx('Personne pour l’instant : touche « Équipes » pour commencer.')));
     return;
   }
   const m = state.current;
@@ -550,10 +550,10 @@ function renderSheet() {
   const card = el('section', 'manche' + (state.editIndex != null ? ' editing-manche' : ''));
   const head = el('div', 'manche-head');
   head.append(el('h2', '', state.editIndex != null
-    ? `Modifier la manche ${state.editIndex + 1}`
-    : `Manche ${state.manches.length + 1}`));
+    ? tx('Modifier la manche {0}', state.editIndex + 1)
+    : tx('Manche {0}', state.manches.length + 1)));
   if (state.editIndex != null) {
-    const cancel = el('button', 'link-btn', 'Annuler');
+    const cancel = el('button', 'link-btn', tx('Annuler|fermer'));
     cancel.type = 'button';
     cancel.addEventListener('click', cancelEdit);
     head.append(cancel);
@@ -573,7 +573,7 @@ function renderSheet() {
     const label = el('div', 'pt-label');
     label.append(el('strong', '', pt.label), el('span', '', pt.hint));
     if (pt.key === 'primiera') {
-      const calc = el('button', 'calc-btn', '🧮 Calculer');
+      const calc = el('button', 'calc-btn', tx('🧮 Calculer'));
       calc.type = 'button';
       calc.addEventListener('click', openPrimiera);
       label.append(calc);
@@ -584,7 +584,7 @@ function renderSheet() {
       const b = el('button', 'pt-btn' + (on ? ' on' : ''), on ? '+1' : '');
       b.type = 'button';
       b.style.setProperty('--pc', p.color);
-      b.setAttribute('aria-label', `${pt.label} pour ${p.name}`);
+      b.setAttribute('aria-label', tx('{0} pour {1}', pt.label, p.name));
       b.setAttribute('aria-pressed', on);
       b.addEventListener('click', () => togglePoint(pt.key, p.id));
       grid.append(b);
@@ -592,7 +592,7 @@ function renderSheet() {
   }
 
   const scopeLabel = el('div', 'pt-label');
-  scopeLabel.append(el('strong', '', 'Scope'), el('span', '', '1 point chacune'));
+  scopeLabel.append(el('strong', '', tx('Scope')), el('span', '', tx('1 point chacune')));
   grid.append(scopeLabel);
   for (const p of teams) {
     const n = m.scopes[p.id] ?? 0;
@@ -600,18 +600,18 @@ function renderSheet() {
     step.style.setProperty('--pc', p.color);
     const minus = el('button', 'minus', '−');
     minus.type = 'button';
-    minus.setAttribute('aria-label', `Retirer une scopa à ${p.name}`);
+    minus.setAttribute('aria-label', tx('Retirer une scopa à {0}', p.name));
     minus.addEventListener('click', () => addScope(p.id, -1));
     const plus = el('button', 'plus', '+');
     plus.type = 'button';
-    plus.setAttribute('aria-label', `Ajouter une scopa à ${p.name}`);
+    plus.setAttribute('aria-label', tx('Ajouter une scopa à {0}', p.name));
     plus.addEventListener('click', () => addScope(p.id, 1));
     if (many) step.append(plus, el('span', 'count', n), minus);
     else step.append(minus, el('span', 'count', n), plus);
     grid.append(step);
   }
 
-  grid.append(el('div', 'pt-label total-label', 'Total manche'));
+  grid.append(el('div', 'pt-label total-label', tx('Total manche')));
   for (const p of teams) {
     const t = el('div', 'manche-total', `+${mancheScore(m, p.id)}`);
     t.style.setProperty('--pc', p.color);
@@ -622,11 +622,11 @@ function renderSheet() {
 
   if (state.manches.length) {
     const list = el('section', 'past');
-    list.append(el('h3', '', 'Manches jouées'));
+    list.append(el('h3', '', tx('Manches jouées')));
     for (let i = state.manches.length - 1; i >= 0; i--) {
       const pm = state.manches[i];
       const row = el('div', 'past-row' + (i === state.editIndex ? ' current' : ''));
-      row.append(el('span', 'past-num', pm.carry ? 'Report' : `M${i + 1}`));
+      row.append(el('span', 'past-num', pm.carry ? tx('Report') : tx('M{0}', i + 1)));
       const scores = el('span', 'past-scores');
       for (const p of teams) {
         const s = el('span', 'past-score', mancheScore(pm, p.id));
@@ -637,13 +637,13 @@ function renderSheet() {
       if (!pm.carry) {
         const edit = el('button', 'past-btn', '✎');
         edit.type = 'button';
-        edit.setAttribute('aria-label', `Modifier la manche ${i + 1}`);
+        edit.setAttribute('aria-label', tx('Modifier la manche {0}', i + 1));
         edit.addEventListener('click', () => editManche(i));
         row.append(edit);
       }
       const del = el('button', 'past-btn del', '✕');
       del.type = 'button';
-      del.setAttribute('aria-label', `Supprimer la manche ${i + 1}`);
+      del.setAttribute('aria-label', tx('Supprimer la manche {0}', i + 1));
       del.addEventListener('click', () => deleteManche(i));
       row.append(del);
       list.append(row);

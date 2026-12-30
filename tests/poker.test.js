@@ -35,7 +35,7 @@ const ROSTER = [
 /* A table: `players` ids seated in order (Alice deals the first hand),
    `blinds` e.g. '1/2', `stacks` to give someone fewer chips. */
 async function table(browser, base, { players = ['a', 'b', 'c'], blinds = null, stacks = {}, value = null } = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 412, height: 780 }, isMobile: true, hasTouch: true });
+  const ctx = await browser.newContext({ locale: 'fr-FR', viewport: { width: 412, height: 780 }, isMobile: true, hasTouch: true });
   const pg = await ctx.newPage();
   const errors = [];
   pg.on('pageerror', (e) => errors.push(e.message));

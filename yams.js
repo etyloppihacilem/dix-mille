@@ -10,18 +10,18 @@ const FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 // face: upper section row; fixed: combination worth a fixed amount;
 // calc: computed total, not editable.
 const ROWS = [
-  ...FACES.map((glyph, i) => ({ key: String(i + 1), label: i === 0 ? 'As' : String(i + 1), die: glyph, face: i + 1 })),
-  { key: 'upper', label: 'Total haut', calc: true },
+  ...FACES.map((glyph, i) => ({ key: String(i + 1), label: i === 0 ? tx('As') : String(i + 1), die: glyph, face: i + 1 })),
+  { key: 'upper', label: tx('Total haut'), calc: true },
   { key: 'bonus', label: `Bonus (${BONUS_THRESHOLD})`, calc: true },
-  { key: 'brelan', label: 'Brelan', hint: 'total des 5 dés', combo: 3 },
-  { key: 'carre', label: 'Carré', hint: 'total des 5 dés', combo: 4 },
-  { key: 'full', label: 'Full', fixed: 25 },
-  { key: 'petite', label: 'Petite suite', fixed: 30 },
-  { key: 'grande', label: 'Grande suite', fixed: 40 },
-  { key: 'yams', label: 'Yams', fixed: 50 },
-  { key: 'chance', label: 'Chance', hint: 'total des dés', typed: { min: 5, max: 30 } },
-  { key: 'lower', label: 'Total bas', calc: true },
-  { key: 'total', label: 'Total', calc: true },
+  { key: 'brelan', label: tx('Brelan'), hint: tx('total des 5 dés'), combo: 3 },
+  { key: 'carre', label: tx('Carré'), hint: tx('total des 5 dés'), combo: 4 },
+  { key: 'full', label: tx('Full'), fixed: 25 },
+  { key: 'petite', label: tx('Petite suite'), fixed: 30 },
+  { key: 'grande', label: tx('Grande suite'), fixed: 40 },
+  { key: 'yams', label: tx('Yams'), fixed: 50 },
+  { key: 'chance', label: tx('Chance'), hint: tx('total des dés'), typed: { min: 5, max: 30 } },
+  { key: 'lower', label: tx('Total bas'), calc: true },
+  { key: 'total', label: tx('Total'), calc: true },
 ];
 const PLAY_ROWS = ROWS.filter((r) => !r.calc);
 const rowByKey = (k) => ROWS.find((r) => r.key === k);
@@ -141,13 +141,13 @@ function snapshot() {
 
 function undo() {
   const h = state.history.pop();
-  if (!h) { toast('Rien à annuler'); return; }
+  if (!h) { toast(tx('Rien à annuler')); return; }
   state.recordKept = false;
   sfx.undo();
   // Each history step matches the log entry its commit added.
   state.redo.push({ ...capture(), entry: state.log.pop() });
   restore(h);
-  toast('Annulé');
+  toast(tx('Annulé'));
 }
 
 function redo() {
@@ -158,7 +158,7 @@ function redo() {
   state.history.push(capture());
   restore(h);
   if (h.entry) state.log.push(h.entry);
-  toast('Rétabli');
+  toast(tx('Rétabli'));
 }
 
 /* ---------- Statistics ---------- */
@@ -185,7 +185,7 @@ function showStats() {
 
   const all = state.players.map((p) => ({ p, t: totals(p.id) }));
   const best = Math.max(...all.map((x) => x.t.total));
-  const leaders = all.filter((x) => x.t.total === best).map((x) => x.p.name).join(' et ');
+  const leaders = all.filter((x) => x.t.total === best).map((x) => x.p.name).join(tx(' et '));
   const done = state.players.every((p) => isComplete(p.id));
   const filled = (pid) => PLAY_ROWS.filter((r) => cell(pid, r.key) != null).length;
   const crossed = (pid) => PLAY_ROWS.filter((r) => cell(pid, r.key) === 0).length;
@@ -194,23 +194,23 @@ function showStats() {
   const made = (pid) => lowerRows.filter((r) => cell(pid, r.key) > 0).length;
 
   openStats({
-    title: done ? 'Fin de partie' : 'Statistiques',
-    headline: `${done ? '🏆' : '👑'} ${leaders} : ${fmt(best)} points`,
+    title: done ? tx('Fin de partie') : tx('Statistiques'),
+    headline: tx('{0} {1} : {2} points', done ? '🏆' : '👑', leaders, fmt(best)),
     series: state.players.map((p) => ({ name: p.name, color: p.color, points: series[p.id].points })),
-    chart: { xName: 'tour', xTitle: 'Tour' },
-    chartNote: state.log.length ? null : 'La progression n’est enregistrée que pour les parties commencées après cette mise à jour.',
+    chart: { xName: tx('tour'), xTitle: tx('Tour') },
+    chartNote: state.log.length ? null : tx('La progression n’est enregistrée que pour les parties commencées après cette mise à jour.'),
     tables: [{
-      title: 'Résumé',
+      title: tx('Résumé'),
       players: state.players,
       rows: [
-        ['Total', ...all.map((x) => fmt(x.t.total))],
-        ['Haut', ...all.map((x) => x.t.upper)],
+        [tx('Total'), ...all.map((x) => fmt(x.t.total))],
+        [tx('Haut'), ...all.map((x) => x.t.upper)],
         [`Bonus (${BONUS_THRESHOLD})`, ...all.map((x) => (x.t.bonus ? `+${x.t.bonus}` : x.t.upperDone ? '✗' : `−${BONUS_THRESHOLD - x.t.upper}`))],
-        ['Bas', ...all.map((x) => x.t.lower)],
-        ['Combinaisons réussies', ...all.map((x) => `${made(x.p.id)} / ${lowerRows.length}`)],
-        ['Yams', ...all.map((x) => yams(x.p.id))],
-        ['Cases barrées', ...all.map((x) => crossed(x.p.id))],
-        ['Cases remplies', ...all.map((x) => `${filled(x.p.id)} / ${PLAY_ROWS.length}`)],
+        [tx('Bas'), ...all.map((x) => x.t.lower)],
+        [tx('Combinaisons réussies'), ...all.map((x) => `${made(x.p.id)} / ${lowerRows.length}`)],
+        [tx('Yams'), ...all.map((x) => yams(x.p.id))],
+        [tx('Cases barrées'), ...all.map((x) => crossed(x.p.id))],
+        [tx('Cases remplies'), ...all.map((x) => `${filled(x.p.id)} / ${PLAY_ROWS.length}`)],
       ],
     }],
     onNewGame: newGame,
@@ -239,7 +239,7 @@ function setTurn(pid) {
 
 // Writes `value` (null clears the cell) into the selected cell.
 function commit(value) {
-  if (!state.sel) { toast('Touche d’abord une case'); return; }
+  if (!state.sel) { toast(tx('Touche d’abord une case')); return; }
   const { pid, row } = state.sel;
   const wasEmpty = cell(pid, row) == null;
   const wasDone = state.players.every((p) => isComplete(p.id));
@@ -263,7 +263,7 @@ function commit(value) {
     const best = Math.max(...state.players.map((p) => totals(p.id).total));
     const winners = state.players.filter((p) => totals(p.id).total === best).map((p) => p.name);
     sfx.win();
-    toast(`🏆 ${winners.join(' et ')} : ${fmt(best)}`, 4000);
+    toast(tx('🏆 {0} : {1}', winners.join(tx(' et ')), fmt(best)), 4000);
     setTimeout(showStats, 900);
   }
   save();
@@ -290,7 +290,7 @@ function removePlayer(id) {
 }
 
 function newGame() {
-  if (!confirm('Effacer toutes les feuilles de score ?')) return;
+  if (!confirm(tx('Effacer toutes les feuilles de score ?'))) return;
   state.cells = {};
   state.gameId = gameUid();
   state.recordKept = false;
@@ -301,7 +301,7 @@ function newGame() {
   state.turnId = state.players[0]?.id ?? null;
   save();
   render();
-  toast('Nouvelle partie');
+  toast(tx('Nouvelle partie'));
 }
 
 function setEditing(on) {
@@ -309,7 +309,7 @@ function setEditing(on) {
   leaveEditor();
   state.sel = null;
   if (!on) {
-    for (const p of state.players) p.name = p.name.trim() || 'Joueur';
+    for (const p of state.players) p.name = p.name.trim() || tx('Joueur');
     save();
   }
   render();
@@ -326,11 +326,11 @@ function render() {
   $('#editPanel').hidden = !editing;
   gridEl.hidden = editing;
   listEl.hidden = !editing;
-  $('#editBtn').textContent = editing ? 'Terminé' : 'Joueurs';
+  $('#editBtn').textContent = editing ? tx('Terminé') : tx('Joueurs');
   if (editing) {
     renderPlayerEditor(listEl, state.players, {
       onChange: save, onRemove: removePlayer, rerender: render,
-      removeText: (p) => (notStarted() || gameOver() ? null : `Retirer ${p.name} de cette partie ? Sa feuille sera effacée.`),
+      removeText: (p) => (notStarted() || gameOver() ? null : tx('Retirer {0} de cette partie ? Sa feuille sera effacée.', p.name)),
     });
     renderRosterPicker($('#rosterPicker'), state.players, (r) => addPlayer(r), () => addPlayer(newRosterPlayer(), true), () => {
       const g = newGuest();
@@ -346,7 +346,7 @@ function renderGrid() {
   if (!state.players.length) {
     const d = document.createElement('div');
     d.className = 'empty';
-    d.textContent = 'Personne pour l’instant : touche « Joueurs » pour commencer.';
+    d.textContent = tx('Personne pour l’instant : touche « Joueurs » pour commencer.');
     gridEl.append(d);
     return;
   }
@@ -416,7 +416,7 @@ function renderGrid() {
 function quickValues(r) {
   if (r.face) {
     // How many dice show the face.
-    return [1, 2, 3, 4, 5].map((n) => ({ main: `${n} ${n > 1 ? 'dés' : 'dé'}`, sub: `= ${n * r.face}`, value: n * r.face }));
+    return [1, 2, 3, 4, 5].map((n) => ({ main: nb(n, 'dé'), sub: `= ${n * r.face}`, value: n * r.face }));
   }
   if (r.fixed) return [{ main: String(r.fixed), value: r.fixed }];
   return [];
@@ -440,14 +440,14 @@ function renderCombo(box, r) {
     row.className = 'combo-row';
     row.append(Object.assign(document.createElement('span'), {
       className: 'combo-label',
-      textContent: level === 0 ? `${r.label} de` : 'Autre dé',
+      textContent: level === 0 ? tx('{0} de', r.label) : tx('Autre dé'),
     }));
     FACES.forEach((glyph, i) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'combo-die' + (pick[level] === i + 1 ? ' on' : '') + (level === 0 ? ' main' : '');
       b.textContent = glyph;
-      b.setAttribute('aria-label', `${level === 0 ? r.label : 'Autre dé'} : ${i + 1}`);
+      b.setAttribute('aria-label', tx('{0} : {1}', level === 0 ? r.label : tx('Autre dé'), i + 1));
       b.addEventListener('click', () => pickFace(level, i + 1));
       row.append(b);
     });
@@ -457,7 +457,7 @@ function renderCombo(box, r) {
   ok.type = 'button';
   ok.className = 'wide-btn primary combo-ok';
   ok.disabled = !comboDone(r);
-  ok.textContent = comboDone(r) ? `Valider · ${comboValue(r)} pts` : 'Choisis les dés';
+  ok.textContent = comboDone(r) ? tx('Valider · {0} pts', comboValue(r)) : tx('Choisis les dés');
   ok.addEventListener('click', () => { if (comboDone(r)) commit(comboValue(r)); });
   box.append(ok);
 }
@@ -473,8 +473,8 @@ function typeKey(k) {
   if (!r || !r.typed) return;
   if (k === 'ok') {
     const n = parseInt(typed, 10);
-    if (typed === '') { toast('Tape le total des dés'); return; }
-    if (n < r.typed.min || n > r.typed.max) { toast(`Entre ${r.typed.min} et ${r.typed.max}`); return; }
+    if (typed === '') { toast(tx('Tape le total des dés')); return; }
+    if (n < r.typed.min || n > r.typed.max) { toast(tx('Entre {0} et {1}', r.typed.min, r.typed.max)); return; }
     commit(n);
     return;
   }
@@ -485,10 +485,10 @@ function typeKey(k) {
 }
 
 function askValue() {
-  const v = prompt('Nombre de points :');
+  const v = prompt(tx('Nombre de points :'));
   if (v == null || v.trim() === '') return;
   const n = parseInt(v, 10);
-  if (Number.isNaN(n) || n < 0) { toast('Valeur invalide'); return; }
+  if (Number.isNaN(n) || n < 0) { toast(tx('Valeur invalide')); return; }
   commit(n);
 }
 
@@ -504,7 +504,7 @@ function renderEntry() {
   if (!state.players.length) {
     $('#entryDot').style.background = '';
     $('#entryName').textContent = '';
-    $('#entryCalc').textContent = 'Ajoute des joueurs';
+    $('#entryCalc').textContent = tx('Ajoute des joueurs');
     return;
   }
   $('#endStatsBtn').hidden = true;
@@ -514,14 +514,14 @@ function renderEntry() {
       const best = Math.max(...state.players.map((pl) => totals(pl.id).total));
       const winners = state.players.filter((pl) => totals(pl.id).total === best);
       $('#entryDot').style.background = winners[0].color;
-      $('#entryName').textContent = 'Partie terminée';
+      $('#entryName').textContent = tx('Partie terminée');
       $('#endStatsBtn').hidden = false;
-      $('#entryCalc').textContent = `🏆 ${winners.map((w) => w.name).join(' et ')} : ${fmt(best)}`;
+      $('#entryCalc').textContent = tx('🏆 {0} : {1}', winners.map((w) => w.name).join(tx(' et ')), fmt(best));
       return;
     }
     $('#entryDot').style.background = p.color;
-    $('#entryName').textContent = `Au tour de ${p.name}`;
-    $('#entryCalc').textContent = 'Touche une case';
+    $('#entryName').textContent = tx('Au tour de {0}', p.name);
+    $('#entryCalc').textContent = tx('Touche une case');
     return;
   }
 
@@ -532,8 +532,8 @@ function renderEntry() {
   $('#entryName').textContent = `${p.name} · ${r.label}${r.hint ? ` (${r.hint})` : ''}`;
   $('#entryCalc').textContent = r.combo && pick.some(Boolean) ? comboText(r)
     : typed ? `${typed} pts`
-    : current == null ? (r.typed ? 'Tape le total' : 'Choisis les points')
-    : `Actuel : ${current === 0 ? '✗' : current}`;
+    : current == null ? (r.typed ? tx('Tape le total') : tx('Choisis les points'))
+    : tx('Actuel : {0}', current === 0 ? '✗' : current);
 
   const chip = (box, text, onClick, cls = '') => {
     const b = document.createElement('button');
@@ -543,18 +543,18 @@ function renderEntry() {
     b.addEventListener('click', onClick);
     box.append(b);
   };
-  chip(actions, '✗ Barrer', () => commit(0), 'cross' + (current === 0 ? ' on' : ''));
-  if (!r.typed) chip(actions, 'Autre…', askValue, 'clear');
-  if (current != null) chip(actions, 'Vider', () => commit(null), 'clear');
-  chip(actions, 'Fermer', () => { state.sel = null; pick = []; render(); }, 'clear');
+  chip(actions, tx('✗ Barrer'), () => commit(0), 'cross' + (current === 0 ? ' on' : ''));
+  if (!r.typed) chip(actions, tx('Autre…'), askValue, 'clear');
+  if (current != null) chip(actions, tx('Vider'), () => commit(null), 'clear');
+  chip(actions, tx('Fermer'), () => { state.sel = null; pick = []; render(); }, 'clear');
   if (r.typed) {
     quick.className = 'keypad yams-pad';
     for (const k of [...keypadRows().flat(), 'back', '0', 'ok']) {
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = k === 'back' ? '⌫' : k === 'ok' ? '✓' : k;
-      if (k === 'back') { b.className = 'fn'; b.setAttribute('aria-label', 'Effacer'); }
-      if (k === 'ok') { b.className = 'ok'; b.setAttribute('aria-label', 'Valider'); }
+      if (k === 'back') { b.className = 'fn'; b.setAttribute('aria-label', tx('Effacer')); }
+      if (k === 'ok') { b.className = 'ok'; b.setAttribute('aria-label', tx('Valider')); }
       b.addEventListener('click', () => typeKey(k));
       quick.append(b);
     }

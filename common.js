@@ -5,7 +5,7 @@
 
 // Shown on the home page, to check that a phone runs the latest version
 // (bumped with the service worker cache name).
-const APP_VERSION = 60;
+const APP_VERSION = 61;
 
 const COLORS = [
   '#e53935', '#fb8c00', '#fdd835', '#43a047', '#00897b',
@@ -14,7 +14,7 @@ const COLORS = [
 ];
 
 const $ = (sel) => document.querySelector(sel);
-const fmt = (n) => n.toLocaleString('fr-FR');
+const fmt = (n) => n.toLocaleString(LOCALE);
 const uid = () => Math.random().toString(36).slice(2, 10);
 // Identifier of a finished game, unique across phones (12 base-36 characters,
 // about 62 random bits): the same game read twice from another phone is
@@ -114,7 +114,7 @@ function initSoundBtn() {
   if (!btn) return;
   const update = () => {
     btn.classList.toggle('off', !soundOn);
-    btn.title = soundOn ? 'Couper le son' : 'Activer le son';
+    btn.title = soundOn ? tx('Couper le son') : tx('Activer le son');
   };
   btn.addEventListener('click', () => {
     soundOn = !soundOn;
@@ -151,7 +151,7 @@ function updateWakeBtn() {
     return;
   }
   btn.classList.toggle('on', !!wakeLock);
-  btn.title = wakeLock ? 'Écran maintenu allumé' : 'Mise en veille autorisée';
+  btn.title = wakeLock ? tx('Écran maintenu allumé') : tx('Mise en veille autorisée');
 }
 
 function initWakeLock() {
@@ -162,12 +162,12 @@ function initWakeLock() {
       try { localStorage.setItem('dix-mille-wake', wantWake ? '1' : '0'); } catch (e) { /* ignore */ }
       if (wantWake) {
         await requestWake();
-        toast(wakeLock ? 'Écran maintenu allumé' : 'Impossible de bloquer la veille');
+        toast(wakeLock ? tx('Écran maintenu allumé') : tx('Impossible de bloquer la veille'));
       } else {
         if (wakeLock) await wakeLock.release();
         wakeLock = null;
         updateWakeBtn();
-        toast('Mise en veille autorisée');
+        toast(tx('Mise en veille autorisée'));
       }
     });
   }
@@ -192,19 +192,19 @@ function initFullscreen() {
     // Already running as an installed app without the API: nothing to offer.
     btn.hidden = !fsSupported && isStandalone();
     btn.classList.toggle('on', !!fsElement());
-    btn.title = fsElement() ? 'Quitter le plein écran' : 'Plein écran';
+    btn.title = fsElement() ? tx('Quitter le plein écran') : tx('Plein écran');
   };
   btn.addEventListener('click', async () => {
     if (!fsSupported) {
       // iPhone Safari has no Fullscreen API: installing on the home screen is the way.
-      toast('Partager ⎙ puis « Sur l’écran d’accueil »', 4000);
+      toast(tx('Partager ⎙ puis « Sur l’écran d’accueil »'), 4000);
       return;
     }
     try {
       if (fsElement()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
       else await (docRoot.requestFullscreen || docRoot.webkitRequestFullscreen).call(docRoot, { navigationUI: 'hide' });
     } catch (e) {
-      toast('Plein écran indisponible');
+      toast(tx('Plein écran indisponible'));
     }
   });
   document.addEventListener('fullscreenchange', update);
@@ -278,7 +278,7 @@ function makeHandle(row, listEl, onDone) {
   const handle = document.createElement('div');
   handle.className = 'handle';
   handle.textContent = '⋮⋮';
-  handle.setAttribute('aria-label', 'Déplacer');
+  handle.setAttribute('aria-label', tx('Déplacer'));
   handle.addEventListener('pointerdown', (e) => startDragSort(e, row, listEl, onDone));
   handle.addEventListener('click', (e) => e.stopPropagation());
   return handle;
@@ -312,7 +312,7 @@ function renderPlayerEditor(listEl, players, opts) {
     const dot = document.createElement('button');
     dot.className = 'dot';
     dot.type = 'button';
-    dot.setAttribute('aria-label', 'Couleur');
+    dot.setAttribute('aria-label', tx('Couleur|teinte'));
     dot.addEventListener('click', () => {
       paletteFor = paletteFor === p.id ? null : p.id;
       redraw();
@@ -329,9 +329,9 @@ function renderPlayerEditor(listEl, players, opts) {
     del.className = 'del-btn';
     del.type = 'button';
     del.textContent = '✕';
-    del.setAttribute('aria-label', `Retirer ${p.name}`);
+    del.setAttribute('aria-label', tx('Retirer {0}', p.name));
     del.addEventListener('click', () => {
-      const ask = opts.removeText ? opts.removeText(p) : `Supprimer ${p.name} ?`;
+      const ask = opts.removeText ? opts.removeText(p) : tx('Supprimer {0} ?', p.name);
       if (!ask || confirm(ask)) opts.onRemove(p.id);
     });
     row.append(dot, name, ...(opts.extra ? [opts.extra(p)] : []), del);
