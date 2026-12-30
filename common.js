@@ -5,7 +5,7 @@
 
 // Shown on the home page, to check that a phone runs the latest version
 // (bumped with the service worker cache name).
-const APP_VERSION = 58;
+const APP_VERSION = 59;
 
 const COLORS = [
   '#e53935', '#fb8c00', '#fdd835', '#43a047', '#00897b',
@@ -557,6 +557,16 @@ function initChrome() {
   // Avoid the double-tap zoom on keypads.
   document.querySelectorAll('.keypad').forEach((k) => k.addEventListener('dblclick', (e) => e.preventDefault()));
   if ('serviceWorker' in navigator) {
+    // New version just downloaded: the home page shows it at once. A game is
+    // never reloaded under the player's fingers, its next opening is up to date.
+    if (navigator.serviceWorker.controller && document.body.classList.contains('home')) {
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!document.querySelector('.stats-overlay:not([hidden])')) location.reload();
+      });
+    }
+    // Installed: ask the browser not to clear the app and its scores when the
+    // phone runs out of space.
+    if (isStandalone() && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   }
 }

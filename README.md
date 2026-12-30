@@ -234,6 +234,10 @@ par `stats.js`, sans bibliothèque externe.
 - Effets sonores (bouton ♪ pour couper), écran maintenu allumé (☀), plein écran (⛶ ;
   sur iPhone, ajouter l'app à l'écran d'accueil via Partager).
 - Chaque partie est sauvegardée automatiquement dans le navigateur ; fonctionne hors ligne.
+- **Sans réseau** (`sw.js`) : toute l'app est téléchargée à la première visite, puis s'ouvre toujours depuis
+  ce cache, même avec un réseau faible ou un wifi à page de connexion. Le bas de l'accueil affiche
+  « s'ouvre sans réseau » quand c'est prêt. Une livraison n'arrive sur les téléphones que si le numéro
+  change dans `sw.js` **et** `common.js` ; tout nouveau fichier va dans `ASSETS`. Test : `tests/hors-ligne.test.js`.
 
 ## Tests
 

@@ -97,6 +97,12 @@
   <script>
     initChrome();
     document.getElementById('appVersion').textContent = `Version ${APP_VERSION}`;
+    // Resolves once the whole app is in the cache (sw.js).
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.ready.then(() => {
+        document.getElementById('appVersion').textContent = `Version ${APP_VERSION} · s’ouvre sans réseau`;
+      });
+    }
     function renderKeypadChoice() {
       const box = document.getElementById('keypadChoice');
       box.textContent = '';
