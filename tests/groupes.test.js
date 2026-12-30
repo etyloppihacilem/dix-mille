@@ -67,6 +67,12 @@ const PAGES = ['index', 'joueurs', 'dix-mille', 'flechettes', 'yams', 'scoppa', 
     const b = await pg.locator(sel).boundingBox();
     assert(b && b.x >= 0 && b.x + b.width <= 412 && b.y >= 0 && b.y + b.height <= limit + 1, `${sel} hors de l'écran : ${JSON.stringify(b)}`);
   };
+  // The app follows a new screen height on its next frame: measuring before
+  // that finds the window where it was.
+  const resize = async (pg, height) => {
+    await pg.setViewportSize({ width: 412, height });
+    await pg.waitForFunction((h) => document.documentElement.style.getPropertyValue('--app-height') === `${h}px`, height, { timeout: 2000 });
+  };
   const noSideScroll = async (pg, what) => assert(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.body.scrollWidth <= innerWidth), `${what} déborde`);
   const test = async (name, fn) => { await fn(); console.log(`ok - ${name}`); };
 
@@ -150,12 +156,12 @@ const PAGES = ['index', 'joueurs', 'dix-mille', 'flechettes', 'yams', 'scoppa', 
     await inside(pg, '#delGroupBtn', 780);
     // Renaming, with the keyboard up.
     await pg.tap('.group-name');
-    await pg.setViewportSize({ width: 412, height: 430 });
+    await resize(pg, 430);
     await pg.fill('.group-name', 'Cousins');
     for (const s of ['.group-name', '#rosterClose', '#newPlayerBtn']) await inside(pg, s, 430);
     assert((await pg.locator('#groupTabs').innerText()).includes('Cousins'));
     await shot(pg, '3-clavier.png');
-    await pg.setViewportSize({ width: 412, height: 780 });
+    await resize(pg, 780);
     // A player removed from the roster leaves the groups.
     await chip(pg, '#groupTabs', 'Tous').tap();
     await pg.locator('.player[data-id="p0"] .del-btn').tap();
