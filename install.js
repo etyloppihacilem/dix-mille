@@ -15,19 +15,19 @@ const OPEN_IN = { android: 'Chrome', ios: 'Safari' };
 
 const INSTALL_STEPS = {
   android: [
-    'Touche le menu <b>⋮</b> en haut à droite.',
-    'Choisis <b>Installer l’application</b> (ou <b>Ajouter à l’écran d’accueil</b>).',
-    'Confirme avec <b>Installer</b>.',
+    tx('Touche le menu <b>⋮</b> en haut à droite.'),
+    tx('Choisis <b>Installer l’application</b> (ou <b>Ajouter à l’écran d’accueil</b>).'),
+    tx('Confirme avec <b>Installer</b>.'),
   ],
   ios: [
-    'Touche <b>Partager</b> (carré avec une flèche vers le haut) ; si tu ne le vois pas, il est derrière le bouton <b>⋯</b>.',
-    'Fais défiler et choisis <b>Sur l’écran d’accueil</b>.',
-    'Touche <b>Ajouter</b>.',
+    tx('Touche <b>Partager</b> (carré avec une flèche vers le haut) ; si tu ne le vois pas, il est derrière le bouton <b>⋯</b>.'),
+    tx('Fais défiler et choisis <b>Sur l’écran d’accueil</b>.'),
+    tx('Touche <b>Ajouter</b>.'),
   ],
   desktop: [
-    'Dans Chrome ou Edge, clique sur l’icône d’installation à droite de la barre d’adresse.',
-    'Confirme avec <b>Installer</b>.',
-    'Sur Mac avec Safari : menu <b>Fichier</b>, puis <b>Ajouter au Dock</b>.',
+    tx('Dans Chrome ou Edge, clique sur l’icône d’installation à droite de la barre d’adresse.'),
+    tx('Confirme avec <b>Installer</b>.'),
+    tx('Sur Mac avec Safari : menu <b>Fichier</b>, puis <b>Ajouter au Dock</b>.'),
   ],
 };
 
@@ -95,16 +95,15 @@ function renderInstall() {
   const sheet = installer.overlay.firstElementChild;
   sheet.innerHTML = `
     <img class="install-icon" src="icons/icon-192.png" alt="" width="72" height="72">
-    <h2 id="installTitle">Installe l’application</h2>
-    <p>${kind === 'desktop' ? 'Elle s’ouvre dans sa propre fenêtre, même sans réseau.'
-      : 'Son icône rejoint tes autres applis : les scores s’ouvrent en plein écran, même sans réseau.'}</p>
-    ${oneTap ? '' : `<ol class="install-steps">${other ? `<li>Ouvre cette page dans <b>${OPEN_IN[kind]}</b>.</li>` : ''}${
-      INSTALL_STEPS[kind].map((s) => `<li>${s}</li>`).join('')}</ol>`}
-    ${reopen ? `<p class="stats-note">L’installation se fait dans ${OPEN_IN[kind]}.</p>` : ''}
-    ${moves ? '<p class="stats-note">Tes joueurs et tes parties restent dans ce navigateur. Pour les retrouver dans l’application : <b>Joueurs &amp; statistiques</b>, <b>Exporter</b> ici, puis <b>Importer</b> là-bas.</p>' : ''}
+    <h2 id="installTitle">${tx('Installe l’application')}</h2>
+    <p>${kind === 'desktop' ? tx('Elle s’ouvre dans sa propre fenêtre, même sans réseau.')
+      : tx('Son icône rejoint tes autres applis : les scores s’ouvrent en plein écran, même sans réseau.')}</p>
+    ${oneTap ? '' : `<ol class="install-steps">${other ? `<li>${tx('Ouvre cette page dans <b>{0}</b>.', OPEN_IN[kind])}</li>` : ''}${INSTALL_STEPS[kind].map((s) => `<li>${s}</li>`).join('')}</ol>`}
+    ${reopen ? `<p class="stats-note">${tx('L’installation se fait dans {0}.', OPEN_IN[kind])}</p>` : ''}
+    ${moves ? `<p class="stats-note">${tx('Tes joueurs et tes parties restent dans ce navigateur. Pour les retrouver dans l’application : <b>Joueurs &amp; statistiques</b>, <b>Exporter</b> ici, puis <b>Importer</b> là-bas.')}</p>` : ''}
     <div class="stats-actions">
-      ${oneTap ? `<button id="installGo" class="wide-btn primary" type="button"${waiting ? ' disabled' : ''}>${waiting ? 'Préparation…' : 'Installer l’application'}</button>` : ''}
-      <button id="installLater" class="wide-btn${oneTap ? '' : ' primary'}" type="button">${oneTap ? 'Plus tard' : 'J’ai compris'}</button>
+      ${oneTap ? `<button id="installGo" class="wide-btn primary" type="button"${waiting ? ' disabled' : ''}>${waiting ? tx('Préparation…') : tx('Installer l’application')}</button>` : ''}
+      <button id="installLater" class="wide-btn${oneTap ? '' : ' primary'}" type="button">${oneTap ? tx('Plus tard') : tx('J’ai compris')}</button>
     </div>`;
   sheet.querySelector('#installLater').addEventListener('click', closeInstall);
   if (oneTap) sheet.querySelector('#installGo').addEventListener('click', reopen ? reopenElsewhere : startInstall);
@@ -143,7 +142,7 @@ window.addEventListener('appinstalled', () => {
   installer.possible = false;
   closeInstall();
   $('#installRow').hidden = true;
-  toast('Application installée', 2500);
+  toast(tx('Application installée'), 2500);
 });
 
 function initInstall() {

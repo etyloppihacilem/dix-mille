@@ -223,6 +223,11 @@ par `stats.js`, sans bibliothèque externe.
 - **Réglages** (en bas de l'accueil) : pavé numérique en mode téléphone (1 2 3 en haut)
   ou ordinateur (7 8 9 en haut), pour tous les pavés (dix-mille, fléchettes, chance du yams).
 
+- **Langue** (`i18n.js`, `en.js`) : français ou anglais, réglable en bas de l'accueil ; par défaut, celle du
+  téléphone (anglais s'il n'est ni en français ni en anglais). Le code reste écrit en français :
+  `tx('Texte {0}', valeur)` et `nb(3, 'partie')` cherchent la traduction dans `en.js`, dont la clé est le texte
+  français ; les textes des pages HTML et de `regles.js` y sont aussi. Tout nouveau texte a sa ligne dans
+  `en.js` : `tests/langue.test.js` liste ceux qui manquent.
 - **Installation** (`install.js`) : l'accueil propose une fois par appareil d'installer l'app, puis le
   bouton reste dans les réglages (masqué dans l'app installée). Chrome et Edge ouvrent leur fenêtre
   d'installation ; un autre navigateur de téléphone rouvre la page dans Chrome ou Safari ; Safari

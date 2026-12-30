@@ -31,7 +31,7 @@ const UA = {
   const errors = [];
 
   const open = async (ua, { height = 780, width = 412, scheme = 'light', installed = false, roster = false, query = '' } = {}) => {
-    const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: UA[ua], colorScheme: scheme, serviceWorkers: 'block' });
+    const ctx = await browser.newContext({ locale: 'fr-FR', viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: UA[ua], colorScheme: scheme, serviceWorkers: 'block' });
     const pg = await ctx.newPage();
     pg.on('pageerror', (e) => errors.push(e.message));
     await pg.addInitScript(([inApp, players]) => {

@@ -352,7 +352,7 @@ button.dot { border: 2px solid var(--surface); outline: 2px solid var(--pc); }
 .combo-pad { display: flex; flex-direction: column; gap: 6px; padding: 0 2px 4px; }
 .combo-row {
   display: grid;
-  grid-template-columns: 62px repeat(6, 1fr);
+  grid-template-columns: 62px repeat(6, minmax(0, 1fr));
   gap: 5px; align-items: center;
 }
 .combo-label { font-size: .75rem; font-weight: 600; color: var(--muted); line-height: 1.1; }

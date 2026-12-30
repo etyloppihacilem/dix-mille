@@ -44,7 +44,7 @@ const PAGES = ['index', 'joueurs', 'dix-mille', 'flechettes', 'yams', 'scoppa', 
   const base = `http://127.0.0.1:${server.address().port}`;
   const errors = [];
   const open = async (file, { groups, on = !!groups, scheme = 'light', empty = false } = {}) => {
-    const ctx = await browser.newContext({ viewport: { width: 412, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: scheme, serviceWorkers: 'block' });
+    const ctx = await browser.newContext({ locale: 'fr-FR', viewport: { width: 412, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: scheme, serviceWorkers: 'block' });
     const pg = await ctx.newPage();
     pg.answer = 'Voisins';
     pg.on('pageerror', (e) => errors.push(`${file}: ${e.message}`));

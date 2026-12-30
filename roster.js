@@ -12,11 +12,11 @@ const GROUP_FILTER_KEY = 'group-filter';
 const ALIASES_KEY = 'aliases-v1'; // merged players: { old id: id of the player they became }
 
 const GAMES = {
-  'dix-mille': { name: 'Dix-mille', icon: '⚄', color: '#1b5e3b' },
-  yams: { name: 'Yams', icon: '⚅', color: '#1e63b5' },
-  scoppa: { name: 'Scoppa', icon: '♠', color: '#b3261e' },
-  flechettes: { name: 'Fléchettes', icon: '◎', color: '#6a1b9a' },
-  poker: { name: 'Poker', icon: '♣', color: '#00695c' },
+  'dix-mille': { name: tx('Dix-mille'), icon: '⚄', color: '#1b5e3b' },
+  yams: { name: tx('Yams'), icon: '⚅', color: '#1e63b5' },
+  scoppa: { name: tx('Scoppa'), icon: '♠', color: '#b3261e' },
+  flechettes: { name: tx('Fléchettes'), icon: '◎', color: '#6a1b9a' },
+  poker: { name: tx('Poker'), icon: '♣', color: '#00695c' },
 };
 
 // Games played outside the app and entered by hand are recorded as
@@ -28,7 +28,7 @@ function gameInfo(g) {
 }
 
 // Boxes of a yams sheet, in the order a finished game keeps them (yams.js PLAY_ROWS).
-const YAMS_BOXES = ['As', '2', '3', '4', '5', '6', 'Brelan', 'Carré', 'Full', 'Petite suite', 'Grande suite', 'Yams', 'Chance'];
+const YAMS_BOXES = [tx('As'), '2', '3', '4', '5', '6', tx('Brelan'), tx('Carré'), tx('Full'), tx('Petite suite'), tx('Grande suite'), tx('Yams'), tx('Chance')];
 
 let roster = loadJSON(ROSTER_KEY) || [];
 
@@ -38,8 +38,8 @@ const sameName = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 function newRosterPlayer(name, guest = false) {
   let n = roster.length + 1;
-  while (!name && roster.some((p) => sameName(p.name, `Joueur ${n}`))) n++;
-  const p = { id: uid(), name: name || `Joueur ${n}`, color: freeColor(roster) };
+  while (!name && roster.some((p) => sameName(p.name, tx('Joueur {0}', n)))) n++;
+  const p = { id: uid(), name: name || tx('Joueur {0}', n), color: freeColor(roster) };
   if (guest) p.guest = true;
   roster.push(p);
   saveRoster();
@@ -53,7 +53,7 @@ function defaultRosterPlayers(count = 2) {
 }
 
 function newGuest() {
-  const name = prompt('Nom de l’invité (il ne compte pas dans les statistiques globales) :');
+  const name = prompt(tx('Nom de l’invité (il ne compte pas dans les statistiques globales) :'));
   return name && name.trim() ? newRosterPlayer(name.trim().slice(0, 20), true) : null;
 }
 
@@ -146,8 +146,8 @@ function showSelectedChip(row) {
 function appendGroupFilter(box, onChange) {
   const groups = activeGroups();
   if (!groups.length) return;
-  const options = [['all', 'Tous'], ...groups.map((g) => [g.id, g.name])];
-  if (roster.some(inNoGroup)) options.push(['none', 'Sans groupe']);
+  const options = [['all', tx('Tous')], ...groups.map((g) => [g.id, g.name])];
+  if (roster.some(inNoGroup)) options.push(['none', tx('Sans groupe')]);
   const row = chipRow(options, groupFilter(), (f) => { setGroupFilter(f); onChange(); });
   box.append(row);
   showSelectedChip(row);
@@ -203,7 +203,7 @@ function renderRosterPicker(box, inGame, onPick, onNew, onGuest) {
   if (others.length) {
     const label = document.createElement('span');
     label.className = 'picker-label';
-    label.textContent = 'Ajouter :';
+    label.textContent = tx('Ajouter :');
     box.append(label);
   }
   for (const p of others) {
@@ -219,19 +219,19 @@ function renderRosterPicker(box, inGame, onPick, onNew, onGuest) {
     const all = document.createElement('button');
     all.type = 'button';
     all.className = 'chip roster-new';
-    all.textContent = '+ Tout le groupe';
+    all.textContent = tx('+ Tout le groupe');
     all.addEventListener('click', () => others.forEach((p) => onPick(p)));
     box.append(all);
   }
   const add = document.createElement('button');
   add.type = 'button';
   add.className = 'chip roster-new';
-  add.textContent = '+ Nouveau joueur';
+  add.textContent = tx('+ Nouveau joueur');
   add.addEventListener('click', onNew);
   const guest = document.createElement('button');
   guest.type = 'button';
   guest.className = 'chip roster-new';
-  guest.textContent = '+ Invité';
+  guest.textContent = tx('+ Invité');
   guest.addEventListener('click', onGuest);
   box.append(add, guest);
 }
@@ -269,7 +269,7 @@ function unrecordGame(gameId) {
 const BACKUP_KEYS = [
   ROSTER_KEY, HISTORY_KEY, GROUPS_KEY, GROUPS_ON_KEY, GROUP_FILTER_KEY, ALIASES_KEY, 'joueurs-group',
   'dix-mille-state-v1', 'yams-state-v1', 'scoppa-state-v1', 'flechettes-state-v1', 'poker-state-v1',
-  'dix-mille-sound', 'dix-mille-wake', 'dix-mille-rolls', 'joueurs-period', 'joueurs-game', 'keypad-layout', 'theme', 'autre-draft-v1',
+  'dix-mille-sound', 'dix-mille-wake', 'dix-mille-rolls', 'joueurs-period', 'joueurs-game', 'keypad-layout', 'theme', 'lang', 'autre-draft-v1',
 ];
 const BACKUP_APP = 'feuilles-de-score';
 
@@ -407,7 +407,7 @@ function gamesTogether(a, b) {
   const past = loadHistory().filter((g) => both(g.players.map((p) => p.id)));
   const ids = new Set(past.map((g) => g.gameId));
   const now = loadSavedGames().filter(({ state, started }) => both(seatedIds(state)) && started(state) && !ids.has(state.gameId));
-  return [...past.map((g) => gameInfo(g).name), ...now.map(({ game }) => `${GAMES[game].name} (en cours)`)];
+  return [...past.map((g) => gameInfo(g).name), ...now.map(({ game }) => tx('{0} (en cours)', GAMES[game].name))];
 }
 
 /* Before `from` becomes `to`: a saved game mentioning both must not mix them

@@ -46,7 +46,7 @@ const yams = (cells, ids) => ({ gameId: 'live', recordKept: false, players: ids.
   const base = `http://127.0.0.1:${server.address().port}`;
   const errors = [];
   const open = async ({ file = 'joueurs.html', roster = ROSTER, history = HISTORY, extra = {}, scheme = 'light' } = {}) => {
-    const ctx = await browser.newContext({ viewport: { width: 412, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: scheme, serviceWorkers: 'block' });
+    const ctx = await browser.newContext({ locale: 'fr-FR', viewport: { width: 412, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: scheme, serviceWorkers: 'block' });
     const pg = await ctx.newPage();
     pg.dialogs = [];
     pg.on('pageerror', (e) => errors.push(`${file}: ${e.message}`));

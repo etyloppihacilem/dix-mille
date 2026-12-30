@@ -45,7 +45,7 @@ const fakeViewport = () => {
       for (const mode of ['ios', 'ios-pan', 'resized']) {
         const ios = mode !== 'resized';
         const size = ios ? { width: 393, height: 852 } : { width: 412, height: 780 };
-        const ctx = await browser.newContext({ viewport: size, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+        const ctx = await browser.newContext({ locale: 'fr-FR', viewport: size, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
         const pg = await ctx.newPage();
         pg.on('pageerror', (e) => errors.push(e.message));
         pg.on('dialog', (d) => d.accept());

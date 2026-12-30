@@ -73,6 +73,10 @@
       <span>Affichage</span>
       <div id="themeChoice" class="chips"></div>
     </div>
+    <div class="setting-row">
+      <span>Langue</span>
+      <div id="langChoice" class="chips"></div>
+    </div>
     <div id="installRow" class="setting-row" hidden>
       <span>Application</span>
       <button id="installBtn" class="wide-btn primary" type="button">Installer l’application</button>
@@ -92,6 +96,8 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <script src="en.js"></script>
+  <script src="i18n.js"></script>
   <script src="common.js"></script>
   <script src="install.js"></script>
   <script>
@@ -100,13 +106,13 @@
     // Resolves once the whole app is in the cache (sw.js).
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.ready.then(() => {
-        document.getElementById('appVersion').textContent = `Version ${APP_VERSION} · s’ouvre sans réseau`;
+        document.getElementById('appVersion').textContent = tx('Version {0} · s’ouvre sans réseau', APP_VERSION);
       });
     }
     function renderKeypadChoice() {
       const box = document.getElementById('keypadChoice');
       box.textContent = '';
-      for (const [layout, label] of [['phone', 'Téléphone · 1 2 3 en haut'], ['computer', 'Ordinateur · 7 8 9 en haut']]) {
+      for (const [layout, label] of [['phone', tx('Téléphone · 1 2 3 en haut')], ['computer', tx('Ordinateur · 7 8 9 en haut')]]) {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'chip' + (keypadLayout() === layout ? ' on' : '');
@@ -119,7 +125,7 @@
     function renderThemeChoice() {
       const box = document.getElementById('themeChoice');
       box.textContent = '';
-      for (const [theme, label] of [['auto', 'Automatique'], ['light', '☀ Jour'], ['dark', '☾ Nuit']]) {
+      for (const [theme, label] of [['auto', tx('Automatique')], ['light', tx('☀ Jour')], ['dark', tx('☾ Nuit')]]) {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'chip' + (themeChoice() === theme ? ' on' : '');
@@ -129,10 +135,32 @@
       }
     }
     renderThemeChoice();
+    // Each language under its own name, to find it back from the other one.
+    // The page is reloaded in the language chosen, where it was.
+    const LANG_SCROLL_KEY = 'lang-scroll';
+    function renderLangChoice() {
+      const box = document.getElementById('langChoice');
+      box.textContent = '';
+      for (const [lang, label] of [['auto', tx('Automatique')], ['fr', 'Français'], ['en', 'English']]) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip' + (langChoice() === lang ? ' on' : '');
+        b.textContent = label;
+        b.addEventListener('click', () => {
+          setLangChoice(lang);
+          renderLangChoice();
+          if (currentLang() === LANG) return;
+          try { sessionStorage.setItem(LANG_SCROLL_KEY, document.body.scrollTop); } catch (e) { /* ignore */ }
+          location.reload();
+        });
+        box.append(b);
+      }
+    }
+    renderLangChoice();
     function renderGroupsChoice() {
       const box = document.getElementById('groupsChoice');
       box.textContent = '';
-      for (const [on, label] of [[false, 'Désactivés'], [true, 'Activés']]) {
+      for (const [on, label] of [[false, tx('Désactivés')], [true, tx('Activés')]]) {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'chip' + (groupsOn() === on ? ' on' : '');
@@ -143,6 +171,10 @@
       document.getElementById('groupsLink').hidden = !groupsOn();
     }
     renderGroupsChoice();
+    try {
+      document.body.scrollTop = Number(sessionStorage.getItem(LANG_SCROLL_KEY));
+      sessionStorage.removeItem(LANG_SCROLL_KEY);
+    } catch (e) { /* ignore */ }
     initInstall();
   </script>
 </body>

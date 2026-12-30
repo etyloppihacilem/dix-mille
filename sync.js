@@ -119,11 +119,11 @@ function frameCollector() {
     async bundle() {
       let bytes = fromBase64Url(parts.join(''));
       if (z) {
-        if (!window.DecompressionStream) throw new Error('Navigateur trop ancien pour lire cet envoi');
+        if (!window.DecompressionStream) throw new Error(tx('Navigateur trop ancien pour lire cet envoi'));
         bytes = await pipeBytes(bytes, new DecompressionStream('deflate-raw'));
       }
       const bundle = JSON.parse(new TextDecoder().decode(bytes));
-      if (!bundle || bundle.v !== 2 || !Array.isArray(bundle.p) || !Array.isArray(bundle.g)) throw new Error('Envoi illisible');
+      if (!bundle || bundle.v !== 2 || !Array.isArray(bundle.p) || !Array.isArray(bundle.g)) throw new Error(tx('Envoi illisible'));
       return bundle;
     },
   };

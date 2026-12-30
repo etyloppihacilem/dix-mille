@@ -34,7 +34,7 @@ const HISTORY = [{ gameId: 'g', game: 'yams', players: PLAYERS.map((p, i) => ({ 
 
   // Opens the home page, then the game: going back once too often shows it.
   const open = async (game) => {
-    const ctx = await browser.newContext({ viewport: { width: 412, height: 780 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+    const ctx = await browser.newContext({ locale: 'fr-FR', viewport: { width: 412, height: 780 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
     const pg = await ctx.newPage();
     pg.on('pageerror', (e) => errors.push(`${game}: ${e.message}`));
     pg.on('dialog', (d) => d.accept());

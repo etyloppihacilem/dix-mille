@@ -170,12 +170,12 @@ function nextId(id) {
 /* Why the player cannot bank a turn of `v` points, or null. A missed turn (0)
    always can, and so can a negative one, typed with ± to take points back. */
 function turnProblem(p, v) {
-  if (stopped(p)) return `Tout le monde est à ${fmt(target())} : touche 🏁 Fin`;
+  if (stopped(p)) return tx('Tout le monde est à {0} : touche 🏁 Fin', fmt(target()));
   if (!GAME.minTurn || v <= 0) return null;
   const { low, from, high } = GAME.minTurn;
   const min = p.score >= from ? high : low;
   if (v >= min) return null;
-  return p.score > 0 ? `${fmt(min)} points minimum pour valider` : `${fmt(min)} points minimum pour entrer`;
+  return p.score > 0 ? tx('{0} points minimum pour valider', fmt(min)) : tx('{0} points minimum pour entrer', fmt(min));
 }
 
 function capture() {
@@ -208,13 +208,13 @@ function snapshot() {
 
 function undo() {
   const h = state.history.pop();
-  if (!h) { toast('Rien à annuler'); return; }
+  if (!h) { toast(tx('Rien à annuler')); return; }
   state.recordKept = false;
   // Each history step matches the log entry its validation added.
   state.redo.push({ ...capture(), entry: state.log.pop() });
   if (state.redo.at(-1).entry?.end) state.finished = false; // that turn had ended the game
   restore(h);
-  toast('Annulé');
+  toast(tx('Annulé'));
 }
 
 function redo() {
@@ -225,7 +225,7 @@ function redo() {
   restore(h);
   if (h.entry) state.log.push(h.entry);
   if (h.entry?.end) state.finished = true;
-  toast('Rétabli');
+  toast(tx('Rétabli'));
 }
 
 function clearInput() { state.input = ''; state.negative = false; }
@@ -258,7 +258,7 @@ function press(k) {
       endTurn(k === 'made');
       break;
     case 'undo':
-      if (rolling() && dropRoll()) { sfx.undo(); clearInput(); toast('Lancer annulé'); break; }
+      if (rolling() && dropRoll()) { sfx.undo(); clearInput(); toast(tx('Lancer annulé')); break; }
       if (state.history.length) sfx.undo();
       undo();
       break;
@@ -288,7 +288,7 @@ function takeRoll() {
 
 function addRoll() {
   if (!rolling()) return;
-  if (!takeRoll()) { clearInput(); toast('Tape les points du lancer'); return; }
+  if (!takeRoll()) { clearInput(); toast(tx('Tape les points du lancer')); return; }
   state.redo = [];
   sfx.set();
 }
@@ -309,12 +309,12 @@ function endTurn(made) {
   if (!p || !rolling()) return;
   const total = sum(rollsOf(p.id)) + inputValue();
   if (alreadyOver(p, made ? total : 0)) return;
-  if (made && !total) { clearInput(); toast('Tape les points du lancer, ou ✗ Raté'); return; }
+  if (made && !total) { clearInput(); toast(tx('Tape les points du lancer, ou ✗ Raté')); return; }
   const problem = turnProblem(p, made ? total : 0);
   if (problem) { toast(problem, 2200); return; }
   takeRoll();
   scoreTurn(p, made ? total : 0);
-  if (!made && total) toast(`${p.name} perd ${fmt(total)} points`);
+  if (!made && total) toast(tx('{0} perd {1} points', p.name, fmt(total)));
   clearInput();
   scrollToSelected = true;
 }
@@ -327,7 +327,7 @@ function scoreTurn(p, v) {
   p.score += v;
   p.last = v;
   state.log.push({ pid: p.id, v, kind: 'add' });
-  if (before < target() && p.score >= target()) { sfx.win(); toast(`${p.name} atteint ${fmt(target())} !`, 2500); }
+  if (before < target() && p.score >= target()) { sfx.win(); toast(tx('{0} atteint {1} !', p.name, fmt(target())), 2500); }
   else if (v === 0) sfx.zero();
   else sfx.add();
   state.turnId = nextId(p.id);
@@ -374,7 +374,7 @@ function validate() {
   const p = byId(state.selectedId);
   if (!p) return;
   if (state.mode === 'set') {
-    if (state.input === '') { toast('Tape le nouveau score'); return; }
+    if (state.input === '') { toast(tx('Tape le nouveau score')); return; }
     snapshot();
     p.score = inputValue();
     state.log.push({ pid: p.id, v: p.score, kind: 'set' });
@@ -383,10 +383,10 @@ function validate() {
     sfx.set();
     ensureIds(); // the player whose turn it was may have reached the target
     state.selectedId = state.turnId;
-    toast(`Score de ${p.name} corrigé`);
+    toast(tx('Score de {0} corrigé', p.name));
   } else if (CD) {
     const v = Math.abs(inputValue());
-    if (v > GAME.maxVolley) { toast(`${GAME.maxVolley} maximum par volée`); return; }
+    if (v > GAME.maxVolley) { toast(tx('{0} maximum par volée', GAME.maxVolley)); return; }
     snapshot();
     const left = p.score - v;
     if (left < 0) {
@@ -394,14 +394,14 @@ function validate() {
       p.last = 'bust';
       state.log.push({ pid: p.id, v, kind: 'add', bust: true });
       sfx.zero();
-      toast(`${p.name} dépasse : volée annulée`);
+      toast(tx('{0} dépasse : volée annulée', p.name));
     } else {
       p.score = left;
       p.last = -v;
       state.log.push({ pid: p.id, v, kind: 'add' });
       if (left === 0) {
         sfx.win();
-        toast(`🎯 ${p.name} termine pile à 0 !`, 3000);
+        toast(tx('🎯 {0} termine pile à 0 !', p.name), 3000);
         setTimeout(showStats, 900);
       } else if (v === 0) sfx.zero();
       else sfx.add();
@@ -449,26 +449,26 @@ function showStats() {
   }
   const rounds = Math.max(0, ...per.map((x) => x.turns));
   const best = Math.max(...state.players.map((p) => p.score));
-  const leaders = state.players.filter((p) => p.score === best).map((p) => p.name).join(' et ');
+  const leaders = state.players.filter((p) => p.score === best).map((p) => p.name).join(tx(' et '));
   const over = state.players.some((p) => p.score >= T);
   const dash = '—';
   openStats({
-    title: over ? 'Fin de partie' : 'Statistiques',
-    headline: `${over ? '🏆' : '👑'} ${leaders} : ${fmt(best)} points · ${rounds} tour${rounds > 1 ? 's' : ''}`,
+    title: over ? tx('Fin de partie') : tx('Statistiques'),
+    headline: tx('{0} {1} : {2} points · {3}', over ? '🏆' : '👑', leaders, fmt(best), nb(rounds, 'tour')),
     series: per.map((x) => ({ name: x.p.name, color: x.p.color, points: x.points })),
-    chart: { target: T, xName: 'tour', xTitle: 'Tour' },
-    chartNote: state.log.length ? null : 'La progression n’est enregistrée que pour les parties commencées après cette mise à jour.',
+    chart: { target: T, xName: tx('tour'), xTitle: tx('Tour') },
+    chartNote: state.log.length ? null : tx('La progression n’est enregistrée que pour les parties commencées après cette mise à jour.'),
     tables: [{
-      title: 'Résumé',
+      title: tx('Résumé'),
       players: state.players,
       rows: [
-        ['Score', ...state.players.map((p) => fmt(p.score))],
-        ['Tours joués', ...per.map((x) => x.turns)],
-        [`Tour du ${fmt(T)}`, ...per.map((x) => x.reachedAt ?? dash)],
-        ['Moyenne par tour', ...per.map((x) => (x.turns ? fmt(Math.round(x.sum / x.turns)) : dash))],
-        ['Meilleur tour', ...per.map((x) => (x.best != null ? fmt(x.best) : dash))],
-        ['Tours à 0', ...per.map((x) => (x.turns ? `${x.zeros} (${Math.round((100 * x.zeros) / x.turns)} %)` : dash))],
-        ['Plus longue série à 0', ...per.map((x) => (x.turns ? `${x.dry} tour${x.dry > 1 ? 's' : ''}` : dash))],
+        [tx('Score'), ...state.players.map((p) => fmt(p.score))],
+        [tx('Tours joués'), ...per.map((x) => x.turns)],
+        [tx('Tour du {0}', fmt(T)), ...per.map((x) => x.reachedAt ?? dash)],
+        [tx('Moyenne par tour'), ...per.map((x) => (x.turns ? fmt(Math.round(x.sum / x.turns)) : dash))],
+        [tx('Meilleur tour'), ...per.map((x) => (x.best != null ? fmt(x.best) : dash))],
+        [tx('Tours à 0'), ...per.map((x) => (x.turns ? tx('{0} ({1} %)', x.zeros, Math.round((100 * x.zeros) / x.turns)) : dash))],
+        [tx('Plus longue série à 0'), ...per.map((x) => (x.turns ? nb(x.dry, 'tour') : dash))],
       ],
     }],
     onNewGame: newGame,
@@ -501,26 +501,26 @@ function showCountdownStats() {
   }
   const winners = state.players.filter(hasWon);
   const lead = leadScore();
-  const leaders = state.players.filter((p) => p.score === lead).map((p) => p.name).join(' et ');
+  const leaders = state.players.filter((p) => p.score === lead).map((p) => p.name).join(tx(' et '));
   const dash = '—';
   const doneAt = winners.length ? byPid[winners[0].id].doneAt : null;
   openStats({
-    title: winners.length ? 'Fin de partie' : 'Statistiques',
+    title: winners.length ? tx('Fin de partie') : tx('Statistiques'),
     headline: winners.length
-      ? `🎯 ${winners.map((w) => w.name).join(' et ')} termine${doneAt ? ` en ${doneAt} volée${doneAt > 1 ? 's' : ''}` : ''}`
-      : `👑 ${leaders} : plus que ${fmt(lead)}`,
+      ? tx('🎯 {0} termine{1}', winners.map((w) => w.name).join(tx(' et ')), doneAt ? tx(' en {0}', nb(doneAt, 'volée')) : '')
+      : tx('👑 {0} : plus que {1}', leaders, fmt(lead)),
     series: per.map((x) => ({ name: x.p.name, color: x.p.color, points: x.points })),
-    chart: { xName: 'volée', xTitle: 'Volée', yName: 'Score restant' },
+    chart: { xName: tx('volée'), xTitle: tx('Volée'), yName: tx('Score restant') },
     tables: [{
-      title: 'Résumé',
+      title: tx('Résumé'),
       players: state.players,
       rows: [
-        ['Reste', ...state.players.map((p) => fmt(p.score))],
-        ['Volées', ...per.map((x) => x.turns)],
-        ['Moyenne par volée', ...per.map((x) => (x.scored ? Math.round(x.sum / x.scored) : dash))],
-        ['Meilleure volée', ...per.map((x) => x.best ?? dash)],
-        ['Volées de 100 et plus', ...per.map((x) => x.tons)],
-        ['Volées dépassées', ...per.map((x) => x.busts)],
+        [tx('Reste'), ...state.players.map((p) => fmt(p.score))],
+        [tx('Volées'), ...per.map((x) => x.turns)],
+        [tx('Moyenne par volée'), ...per.map((x) => (x.scored ? Math.round(x.sum / x.scored) : dash))],
+        [tx('Meilleure volée'), ...per.map((x) => x.best ?? dash)],
+        [tx('Volées de 100 et plus'), ...per.map((x) => x.tons)],
+        [tx('Volées dépassées'), ...per.map((x) => x.busts)],
       ],
     }],
     onNewGame: newGame,
@@ -529,7 +529,7 @@ function showCountdownStats() {
 
 function selectPlayer(id, mode) {
   if (mode === 'add' && stopped(byId(id))) {
-    toast(`${byId(id).name} est à ${fmt(target())} et ne rejoue pas`, 2200);
+    toast(tx('{0} est à {1} et ne rejoue pas', byId(id).name, fmt(target())), 2200);
     return;
   }
   if (state.selectedId !== id || state.mode !== mode) clearInput();
@@ -574,7 +574,7 @@ function removePlayer(id) {
 }
 
 function newGame() {
-  if (!confirm(CD ? `Remettre tout le monde à ${startScore()} ?` : 'Remettre tous les scores à 0 ?')) return;
+  if (!confirm(CD ? tx('Remettre tout le monde à {0} ?', startScore()) : tx('Remettre tous les scores à 0 ?'))) return;
   for (const p of state.players) { p.score = startScore(); p.last = null; }
   state.gameId = gameUid();
   state.recordKept = false;
@@ -588,14 +588,14 @@ function newGame() {
   clearInput();
   save();
   render();
-  toast('Nouvelle partie');
+  toast(tx('Nouvelle partie'));
 }
 
 function setEditing(on) {
   editing = on;
   leaveEditor();
   if (!on) {
-    for (const p of state.players) p.name = p.name.trim() || GAME.defaultName;
+    for (const p of state.players) p.name = p.name.trim() || tx(GAME.defaultName);
     state.mode = 'add';
     state.selectedId = state.turnId;
     clearInput();
@@ -614,11 +614,11 @@ function render() {
   document.body.classList.toggle('editing', editing);
   $('#playPanel').hidden = editing;
   $('#editPanel').hidden = !editing;
-  $('#editBtn').textContent = editing ? 'Terminé' : editLabel;
+  $('#editBtn').textContent = editing ? tx('Terminé') : editLabel;
   if (editing) {
     renderPlayerEditor(listEl, state.players, {
       onChange: save, onRemove: removePlayer, rerender: render,
-      removeText: (p) => (notStarted() || gameOver() ? null : `Retirer ${p.name} de cette partie ?`),
+      removeText: (p) => (notStarted() || gameOver() ? null : tx('Retirer {0} de cette partie ?', p.name)),
     });
     renderRosterPicker($('#rosterPicker'), state.players, (r) => addPlayer(r), () => addPlayer(newRosterPlayer(), true), () => {
       const g = newGuest();
@@ -656,7 +656,7 @@ function renderRollsChoice() {
   const box = $('#rollsChoice');
   if (!box) return;
   box.textContent = '';
-  for (const [on, label] of [[false, 'Total du tour'], [true, 'Lancer par lancer']]) {
+  for (const [on, label] of [[false, tx('Total du tour')], [true, tx('Lancer par lancer')]]) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'chip' + (rollsOn === on ? ' on' : '');
@@ -671,7 +671,7 @@ function renderList() {
   if (!state.players.length) {
     const d = document.createElement('div');
     d.className = 'empty';
-    d.textContent = `Personne pour l’instant : touche « ${editLabel} » pour commencer.`;
+    d.textContent = tx('Personne pour l’instant : touche « {0} » pour commencer.', editLabel);
     listEl.append(d);
     return;
   }
@@ -696,7 +696,7 @@ function renderList() {
       if (someonePlayed) {
         const r = rankOf(p);
         const sup = document.createElement('sup');
-        sup.textContent = r === 1 ? 'er' : 'e';
+        sup.textContent = ordinalMark(r);
         dot.append(String(r), sup);
         dot.style.color = inkOn(p.color);
       }
@@ -712,7 +712,7 @@ function renderList() {
     total.textContent = fmt(p.score);
     const last = document.createElement('span');
     last.className = 'last';
-    last.textContent = p.last == null ? ' ' : p.last === 'bust' ? 'dépassé' : (p.last >= 0 ? '+' : '−') + fmt(Math.abs(p.last));
+    last.textContent = p.last == null ? ' ' : p.last === 'bust' ? tx('dépassé') : (p.last >= 0 ? '+' : '−') + fmt(Math.abs(p.last));
     score.append(total, last);
     score.addEventListener('click', (e) => { e.stopPropagation(); selectPlayer(p.id, 'set'); });
 
@@ -753,7 +753,7 @@ function renderRolls(p) {
   const list = [...rollsOf(p.id), ...(typed ? [typed] : [])];
   const box = $('#rollsList');
   box.classList.toggle('hint', !list.length);
-  box.textContent = list.length ? list.map(fmt).join(' + ') : 'Points du lancer, puis + pour relancer';
+  box.textContent = list.length ? list.map(fmt).join(' + ') : tx('Points du lancer, puis + pour relancer');
   $('#rollsSum').textContent = list.length > 1 ? `= ${fmt(sum(list))}` : '';
   box.scrollLeft = box.scrollWidth; // the latest rolls stay in view
 }
@@ -765,24 +765,24 @@ function renderEntry() {
   modeBtn.classList.toggle('on', state.mode === 'set');
   $('#redoBtn').hidden = !state.redo.length;
   $('#endStatsBtn').hidden = !targetReached();
-  $('#endStatsBtn').textContent = CD || state.finished ? '📊 Stats' : '🏁 Fin';
-  modeBtn.textContent = state.mode === 'set' ? 'Retour' : 'Corriger';
+  $('#endStatsBtn').textContent = CD || state.finished ? '📊 Stats' : tx('🏁 Fin');
+  modeBtn.textContent = state.mode === 'set' ? tx('Retour') : tx('Corriger');
   if (!p) {
     $('#entryDot').style.background = '';
     $('#entryName').textContent = '';
-    $('#entryCalc').textContent = 'Ajoute des joueurs';
+    $('#entryCalc').textContent = tx('Ajoute des joueurs');
     return;
   }
   $('#entryDot').style.background = p.color;
   const v = inputValue() + (rolling() ? sum(rollsOf(p.id)) : 0);
   if (state.mode === 'set') {
-    $('#entryName').textContent = `Corriger le score de ${p.name}`;
+    $('#entryName').textContent = tx('Corriger le score de {0}', p.name);
     $('#entryCalc').textContent = `${fmt(p.score)} → ${state.input === '' ? '…' : fmt(v)}`;
   } else {
     $('#entryName').textContent = p.name;
     if (CD) {
       const left = p.score - Math.abs(v);
-      $('#entryCalc').textContent = `${fmt(p.score)} − ${fmt(Math.abs(v))} = ${left < 0 ? 'dépassé' : fmt(left)}`;
+      $('#entryCalc').textContent = `${fmt(p.score)} − ${fmt(Math.abs(v))} = ${left < 0 ? tx('dépassé') : fmt(left)}`;
       return;
     }
     const sign = v < 0 || state.negative ? '−' : '+';

@@ -5,11 +5,11 @@
    backwards) or all time. */
 
 const PERIODS = [
-  { key: 'day', label: '24 h' },
-  { key: 'week', label: '7 jours' },
-  { key: 'month', label: 'Mois' },
-  { key: 'year', label: 'Année' },
-  { key: 'all', label: 'Tout' },
+  { key: 'day', label: tx('24 h') },
+  { key: 'week', label: tx('7 jours') },
+  { key: 'month', label: tx('Mois') },
+  { key: 'year', label: tx('Année') },
+  { key: 'all', label: tx('Tout') },
 ];
 let period = 'all';
 try { period = localStorage.getItem('joueurs-period') || 'all'; } catch (e) { /* ignore */ }
@@ -46,7 +46,7 @@ function range() {
 function rangeLabel() {
   const [start] = range();
   if (period === 'year') return String(new Date(start).getFullYear());
-  const m = new Date(start).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  const m = new Date(start).toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' });
   return m.charAt(0).toUpperCase() + m.slice(1);
 }
 
@@ -83,7 +83,7 @@ function allKinds() {
   return [...kinds.entries()].sort(([a, ia], [b, ib]) => {
     const oa = order.indexOf(a), ob = order.indexOf(b);
     if (oa >= 0 || ob >= 0) return (oa < 0 ? 99 : oa) - (ob < 0 ? 99 : ob);
-    return ia.name.localeCompare(ib.name, 'fr');
+    return ia.name.localeCompare(ib.name, LANG);
   });
 }
 
@@ -91,7 +91,7 @@ function renderGameFilter(box) {
   const kinds = allKinds();
   if (gameFilter !== 'all' && !kinds.some(([k]) => k === gameFilter)) gameFilter = 'all';
   if (kinds.length < 2) return;
-  const options = [['all', 'Tous les jeux'], ...kinds.map(([k, info]) => [k, GAMES[k] ? `${info.icon} ${info.name}` : info.name])];
+  const options = [['all', tx('Tous les jeux')], ...kinds.map(([k, info]) => [k, GAMES[k] ? `${info.icon} ${info.name}` : info.name])];
   const row = chipRow(options, gameFilter, (key) => {
     gameFilter = key;
     try { localStorage.setItem('joueurs-game', key); } catch (e) { /* ignore */ }
@@ -105,7 +105,7 @@ function renderStatsGroups(box) {
   readStatsGroup();
   const groups = activeGroups().filter((g) => g.members.filter((id) => rosterById(id) && !rosterById(id).guest).length > 1 || g === statsGroup);
   if (!groups.length) return;
-  const row = chipRow([['all', 'Tout le monde'], ...groups.map((g) => [g.id, g.name])], statsGroup ? statsGroup.id : 'all', (key) => {
+  const row = chipRow([['all', tx('Tout le monde')], ...groups.map((g) => [g.id, g.name])], statsGroup ? statsGroup.id : 'all', (key) => {
     try { localStorage.setItem('joueurs-group', key); } catch (e) { /* ignore */ }
     renderStats();
   });
@@ -115,12 +115,12 @@ function renderStatsGroups(box) {
 
 function when(ts) {
   const d = new Date(ts);
-  const time = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const time = d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
   const today = new Date();
   const yesterday = new Date(Date.now() - 24 * 3600e3);
-  if (d.toDateString() === today.toDateString()) return `Aujourd’hui ${time}`;
-  if (d.toDateString() === yesterday.toDateString()) return `Hier ${time}`;
-  return `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} ${time}`;
+  if (d.toDateString() === today.toDateString()) return tx('Aujourd’hui {0}', time);
+  if (d.toDateString() === yesterday.toDateString()) return tx('Hier {0}', time);
+  return `${d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' })} ${time}`;
 }
 
 function section(title) {
@@ -170,12 +170,12 @@ function drawStats(minGames) {
     const nav = el('div', 'period-nav');
     const prev = el('button', 'icon-btn', '‹');
     prev.type = 'button';
-    prev.setAttribute('aria-label', period === 'month' ? 'Mois précédent' : 'Année précédente');
+    prev.setAttribute('aria-label', period === 'month' ? tx('Mois précédent') : tx('Année précédente'));
     prev.disabled = !(range()[0] > oldest);
     prev.addEventListener('click', () => { offset++; renderStats(); });
     const next = el('button', 'icon-btn', '›');
     next.type = 'button';
-    next.setAttribute('aria-label', period === 'month' ? 'Mois suivant' : 'Année suivante');
+    next.setAttribute('aria-label', period === 'month' ? tx('Mois suivant') : tx('Année suivante'));
     next.disabled = offset === 0;
     next.addEventListener('click', () => { offset--; renderStats(); });
     nav.append(prev, el('strong', '', rangeLabel()), next);
@@ -187,9 +187,9 @@ function drawStats(minGames) {
   const list = games();
   if (!list.length) {
     box.append(el('p', 'empty', !loadHistory().length
-      ? 'Aucune partie terminée pour l’instant. Les parties s’enregistrent ici à la fin de chaque jeu.'
-      : statsGroup ? `Aucune partie entre joueurs du groupe ${statsGroup.name} ici : il en faut au moins deux par partie.`
-      : gameFilter !== 'all' ? 'Aucune partie de ce jeu sur cette période.' : 'Aucune partie terminée sur cette période.'));
+      ? tx('Aucune partie terminée pour l’instant. Les parties s’enregistrent ici à la fin de chaque jeu.')
+      : statsGroup ? tx('Aucune partie entre joueurs du groupe {0} ici : il en faut au moins deux par partie.', statsGroup.name)
+      : gameFilter !== 'all' ? tx('Aucune partie de ce jeu sur cette période.') : tx('Aucune partie terminée sur cette période.')));
     return;
   }
 
@@ -222,17 +222,17 @@ function drawStats(minGames) {
   const players = [...per.values()].sort((a, b) => b.index - a.index || b.wins - a.wins);
   const n = list.length;
   if (!players.length) {
-    box.append(el('p', 'empty', `${n} partie${n > 1 ? 's' : ''}, mais seulement entre invités.`));
+    box.append(el('p', 'empty', tx('{0}, mais seulement entre invités.', nb(n, 'partie'))));
     return;
   }
-  const pct = (s) => `${Math.round((100 * s.wins) / s.played)} %`;
-  const dec = (v, d) => v.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+  const pct = (s) => tx('{0} %', Math.round((100 * s.wins) / s.played));
+  const dec = (v, d) => v.toLocaleString(LOCALE, { minimumFractionDigits: d, maximumFractionDigits: d });
 
-  box.append(el('p', 'stats-headline', `${n} partie${n > 1 ? 's' : ''} · 🏆 ${players[0].name} en tête (indice ${dec(players[0].index, 2)})`));
+  box.append(el('p', 'stats-headline', tx('{0} · 🏆 {1} en tête (indice {2})', nb(n, 'partie'), players[0].name, dec(players[0].index, 2))));
 
   const hl = highlights(list, players);
   if (hl.length) {
-    const hs = section('Faits marquants');
+    const hs = section(tx('Faits marquants'));
     const grid = el('div', 'highlights');
     for (const h of hl) {
       const card = el('div', 'highlight');
@@ -244,19 +244,19 @@ function drawStats(minGames) {
     box.append(hs);
   }
 
-  const rank = section('Classement');
+  const rank = section(tx('Classement'));
   rank.append(statsTable({
     players: players.map((s, i) => ({ ...s, name: `${i + 1}. ${s.name}` })),
     rows: [
-      ['Indice', ...players.map((s) => dec(s.index, 2))],
-      ['Victoires', ...players.map((s) => s.wins)],
-      ['Parties', ...players.map((s) => s.played)],
-      ['% de victoires', ...players.map(pct)],
-      ['Victoires attendues', ...players.map((s) => dec(s.expected, 1))],
+      [tx('Indice'), ...players.map((s) => dec(s.index, 2))],
+      [tx('Victoires'), ...players.map((s) => s.wins)],
+      [tx('Parties'), ...players.map((s) => s.played)],
+      [tx('% de victoires'), ...players.map(pct)],
+      [tx('Victoires attendues'), ...players.map((s) => dec(s.expected, 1))],
     ],
   }));
-  rank.append(el('p', 'stats-note', 'Indice = victoires ÷ victoires attendues au hasard, selon le nombre d’adversaires de chaque partie, en comptant une partie moyenne de plus pour ne pas favoriser ceux qui ont peu joué. 1 = dans la moyenne. Les invités ne sont pas classés.'
-    + (statsGroup ? ` Seuls les joueurs du groupe ${statsGroup.name} sont classés, sur les parties où au moins deux d’entre eux ont joué.` : '')));
+  rank.append(el('p', 'stats-note', tx('Indice = victoires ÷ victoires attendues au hasard, selon le nombre d’adversaires de chaque partie, en comptant une partie moyenne de plus pour ne pas favoriser ceux qui ont peu joué. 1 = dans la moyenne. Les invités ne sont pas classés.')
+    + (statsGroup ? tx(' Seuls les joueurs du groupe {0} sont classés, sur les parties où au moins deux d’entre eux ont joué.', statsGroup.name) : '')));
   box.append(rank);
 
   // The app's games first, then the ones entered by hand, by name.
@@ -266,10 +266,10 @@ function drawStats(minGames) {
   const played = [...kinds.keys()].sort((a, b) => {
     const ia = order.indexOf(a), ib = order.indexOf(b);
     if (ia >= 0 || ib >= 0) return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
-    return kinds.get(a).name.localeCompare(kinds.get(b).name, 'fr');
+    return kinds.get(a).name.localeCompare(kinds.get(b).name, LANG);
   });
   if (played.length > 1) {
-    const byGame = section('Par jeu (victoires / parties)');
+    const byGame = section(tx('Par jeu (victoires / parties)'));
     byGame.append(statsTable({
       players,
       rows: played.map((k) => [order.includes(k) ? `${kinds.get(k).icon} ${kinds.get(k).name}` : kinds.get(k).name,
@@ -282,7 +282,7 @@ function drawStats(minGames) {
   if (pk) box.append(pk);
 
   if (players.length > 1) {
-    const duels = section('Duels');
+    const duels = section(tx('Duels'));
     duels.append(statsTable({
       players,
       rows: players.map((a) => [a.name, ...players.map((b) => {
@@ -291,12 +291,12 @@ function drawStats(minGames) {
         return d.together ? `${d.a}–${d.b}` : '—';
       })]),
     }));
-    duels.append(el('p', 'stats-note', 'Victoires–défaites du joueur de la ligne face à celui de la colonne, dans les parties qu’ils ont jouées ensemble.'));
+    duels.append(el('p', 'stats-note', tx('Victoires–défaites du joueur de la ligne face à celui de la colonne, dans les parties qu’ils ont jouées ensemble.')));
     box.append(duels);
   }
 
   // Cumulative wins, game after game.
-  const chart = section('Victoires au fil des parties');
+  const chart = section(tx('Victoires au fil des parties'));
   const series = players.map((s) => ({ name: s.name, color: s.color, points: [[0, 0]] }));
   const idx = new Map(players.map((s, i) => [s.id, i]));
   const counts = players.map(() => 0);
@@ -305,12 +305,12 @@ function drawStats(minGames) {
     series.forEach((s, i) => s.points.push([n + 1, counts[i]]));
   });
   if (series.length > 1) chart.append(legend(series));
-  chart.append(lineChart(series, { xTitle: 'Partie', label: 'Victoires cumulées', integer: true }));
-  chart.append(el('p', 'stats-note', 'Victoires cumulées après chaque partie · touche le graphique pour le détail.'));
+  chart.append(lineChart(series, { xTitle: tx('Partie'), label: tx('Victoires cumulées'), integer: true }));
+  chart.append(el('p', 'stats-note', tx('Victoires cumulées après chaque partie · touche le graphique pour le détail.')));
   box.append(chart);
 
   // Ranking index after each game, from each player's first game on.
-  const perf = section('Indice au fil des parties');
+  const perf = section(tx('Indice au fil des parties'));
   const acc = new Map(players.map((s) => [s.id, { w: 0, e: 0 }]));
   const iseries = players.map((s) => ({ name: s.name, color: s.color, points: [] }));
   list.forEach((g, n) => {
@@ -326,20 +326,20 @@ function drawStats(minGames) {
     });
   });
   if (iseries.length > 1) perf.append(legend(iseries));
-  perf.append(lineChart(iseries, { xTitle: 'Partie', label: 'Indice de chaque joueur', target: 1, targetLabel: 'moyenne', format: (v) => dec(v, 2) }));
-  perf.append(el('p', 'stats-note', 'Au-dessus de la ligne « moyenne », le joueur gagne plus souvent que le hasard ne le voudrait.'));
+  perf.append(lineChart(iseries, { xTitle: tx('Partie'), label: tx('Indice de chaque joueur'), target: 1, targetLabel: tx('moyenne'), format: (v) => dec(v, 2) }));
+  perf.append(el('p', 'stats-note', tx('Au-dessus de la ligne « moyenne », le joueur gagne plus souvent que le hasard ne le voudrait.')));
   box.append(perf);
 
   const act = activity(list);
   if (act.length > 1) {
-    const as = section('Activité');
+    const as = section(tx('Activité'));
     as.append(columnChart(act));
-    as.append(el('p', 'stats-note', 'Parties terminées par période · touche une colonne pour le détail.'));
+    as.append(el('p', 'stats-note', tx('Parties terminées par période · touche une colonne pour le détail.')));
     box.append(as);
   }
 
   if (played.length > 1) {
-    const gs = section('Parties par jeu');
+    const gs = section(tx('Parties par jeu'));
     gs.append(barList(played
       .map((k) => ({ label: kinds.get(k).name, value: list.filter((g) => gameKey(g) === k).length, color: kinds.get(k).color }))
       .sort((a, b) => b.value - a.value)));
@@ -348,7 +348,7 @@ function drawStats(minGames) {
 
   const recs = records(list);
   if (recs.length) {
-    const rs = section('Records');
+    const rs = section(tx('Records'));
     const ul = el('div', 'records');
     for (const [label, value] of recs) {
       const row = el('div', 'record-row');
@@ -360,7 +360,7 @@ function drawStats(minGames) {
   }
 
   // Every game, newest first, folded to one line each and shown by pages.
-  const recent = section(`Parties (${list.length})`);
+  const recent = section(tx('Parties ({0})', list.length));
   const newest = [...list].reverse();
   const more = el('button', 'wide-btn more-btn');
   more.type = 'button';
@@ -369,7 +369,7 @@ function drawStats(minGames) {
     for (const g of newest.slice(shown, shown + 20)) recent.insertBefore(gameRow(g), more);
     shown = Math.min(newest.length, shown + 20);
     more.hidden = shown >= newest.length;
-    more.textContent = `Afficher ${Math.min(20, newest.length - shown)} parties de plus`;
+    more.textContent = tx('Afficher {0} parties de plus', Math.min(20, newest.length - shown));
   };
   more.addEventListener('click', page);
   recent.append(more);
@@ -379,7 +379,7 @@ function drawStats(minGames) {
 
 /* ---------- Highlights ---------- */
 
-const dateLabel = (ts) => new Date(ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }).replace(/^1 /, '1er ');
+const dateLabel = (ts) => new Date(ts).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' }).replace(/^1 /, LANG === 'fr' ? '1er ' : '1 ');
 const dayOf = (ts) => {
   const d = new Date(ts);
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
@@ -416,12 +416,12 @@ function highlights(list, players) {
     return { s, best, current: run };
   });
   const longest = by(st, (x) => x.best);
-  if (longest && longest.best >= 2) out.push({ icon: '🔥', title: 'Plus longue série', text: `${longest.s.name} : ${longest.best} victoires d’affilée` });
+  if (longest && longest.best >= 2) out.push({ icon: '🔥', title: tx('Plus longue série'), text: tx('{0} : {1} victoires d’affilée', longest.s.name, longest.best) });
   const ongoing = by(st, (x) => x.current);
   if (ongoing && ongoing.current >= 2 && (ongoing !== longest || ongoing.current !== longest.best)) {
-    out.push({ icon: '⚡', title: 'Série en cours', text: `${ongoing.s.name} : ${ongoing.current} victoires de suite` });
+    out.push({ icon: '⚡', title: tx('Série en cours'), text: tx('{0} : {1} victoires de suite', ongoing.s.name, ongoing.current) });
   } else if (ongoing && ongoing.current >= 2) {
-    out[out.length - 1].sub = 'et ça continue !';
+    out[out.length - 1].sub = tx('et ça continue !');
   }
 
   // Best day for one player.
@@ -437,7 +437,7 @@ function highlights(list, players) {
   }
   const bestDay = by([...days.values()], (d) => d.n);
   if (bestDay && bestDay.n >= 2) {
-    out.push({ icon: '🌟', title: 'Plus belle journée', text: `${players.find((s) => s.id === bestDay.id).name} : ${bestDay.n} victoires`, sub: `le ${dateLabel(bestDay.at)}` });
+    out.push({ icon: '🌟', title: tx('Plus belle journée'), text: tx('{0} : {1} victoires', players.find((s) => s.id === bestDay.id).name, bestDay.n), sub: tx('le {0}', dateLabel(bestDay.at)) });
   }
 
   // The rivalry with the most games played together (closest record first).
@@ -451,7 +451,7 @@ function highlights(list, players) {
   const rival = by(pairs, (r) => r.together * 100 - Math.abs(r.wp - r.wq));
   if (rival && rival.together >= 2) {
     const [lead, wl, other, wo] = rival.wp >= rival.wq ? [rival.p, rival.wp, rival.q, rival.wq] : [rival.q, rival.wq, rival.p, rival.wp];
-    out.push({ icon: '⚔️', title: 'Grande rivalité', text: `${lead.name} ${wl} – ${wo} ${other.name}`, sub: `sur ${rival.together} parties ensemble` });
+    out.push({ icon: '⚔️', title: tx('Grande rivalité'), text: `${lead.name} ${wl} – ${wo} ${other.name}`, sub: tx('sur {0} parties ensemble', rival.together) });
   }
 
   // Closest game on points.
@@ -473,7 +473,7 @@ function highlights(list, players) {
     if (!closest || rel < closest.rel) closest = { rel, g, x, y };
   }
   if (closest && closest.rel < 0.1) {
-    out.push({ icon: '🤏', title: 'Partie la plus serrée', text: `${closest.x.name} ${fmt(closest.x.score)} – ${fmt(closest.y.score)} ${closest.y.name}`, sub: `${gameInfo(closest.g).name}, le ${dateLabel(closest.g.endedAt)}` });
+    out.push({ icon: '🤏', title: tx('Partie la plus serrée'), text: `${closest.x.name} ${fmt(closest.x.score)} – ${fmt(closest.y.score)} ${closest.y.name}`, sub: tx('{0}, le {1}', gameInfo(closest.g).name, dateLabel(closest.g.endedAt)) });
   }
 
   // Specialist: best win rate on one game (3 games at least).
@@ -484,7 +484,7 @@ function highlights(list, players) {
   const top = by(spec, (x) => x.rate * 1000 + x.played);
   if (top && top.rate > 0.5) {
     const g = list.find((x) => gameKey(x) === top.k);
-    out.push({ icon: '🎓', title: 'Spécialiste', text: `${top.s.name} · ${gameInfo(g).name}`, sub: `${top.wins} victoires sur ${top.played}` });
+    out.push({ icon: '🎓', title: tx('Spécialiste'), text: `${top.s.name} · ${gameInfo(g).name}`, sub: tx('{0} victoires sur {1}', top.wins, top.played) });
   }
 
   // Longest run of turns at 0 at the dix-mille.
@@ -497,18 +497,18 @@ function highlights(list, players) {
     }
   }
   if (drought && drought.n >= 2) {
-    out.push({ icon: '🥶', title: 'Plus longue disette', text: `${drought.name} : ${drought.n} tours à 0 d’affilée`, sub: `au dix-mille, le ${dateLabel(drought.at)}` });
+    out.push({ icon: '🥶', title: tx('Plus longue disette'), text: tx('{0} : {1} tours à 0 d’affilée', drought.name, drought.n), sub: tx('au dix-mille, le {0}', dateLabel(drought.at)) });
   }
 
   if (players.length > 1) {
     const busy = by(players, (s) => s.played);
-    out.push({ icon: '🏃', title: 'Le plus assidu', text: `${busy.name} : ${busy.played} parties` });
+    out.push({ icon: '🏃', title: tx('Le plus assidu'), text: tx('{0} : {1}', busy.name, nb(busy.played, 'partie')) });
   }
   const counts = new Map();
   for (const g of list) counts.set(gameKey(g), (counts.get(gameKey(g)) || 0) + 1);
   const fav = by([...counts.entries()], (e) => e[1]);
   if (fav && counts.size > 1) {
-    out.push({ icon: '❤️', title: 'Jeu le plus joué', text: `${gameInfo(list.find((g) => gameKey(g) === fav[0])).name} : ${fav[1]} parties` });
+    out.push({ icon: '❤️', title: tx('Jeu le plus joué'), text: tx('{0} : {1}', gameInfo(list.find((g) => gameKey(g) === fav[0])).name, nb(fav[1], 'partie')) });
   }
   const perDay = new Map();
   for (const g of list) {
@@ -518,7 +518,7 @@ function highlights(list, players) {
   }
   const busiest = by([...perDay.values()], (d) => d.n);
   if (busiest && busiest.n >= 3 && perDay.size > 1) {
-    out.push({ icon: '📅', title: 'Journée la plus chargée', text: `${busiest.n} parties`, sub: `le ${dateLabel(busiest.at)}` });
+    out.push({ icon: '📅', title: tx('Journée la plus chargée'), text: tx('{0} parties', busiest.n), sub: tx('le {0}', dateLabel(busiest.at)) });
   }
   return out;
 }
@@ -548,12 +548,12 @@ function activity(list) {
     const end = step(d).getTime();
     const n = list.filter((g) => g.endedAt >= d.getTime() && g.endedAt < end).length;
     const label = unit === 'month'
-      ? d.toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' })
-      : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' });
-    const what = unit === 'month' ? d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
-      : unit === 'week' ? `semaine du ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`
-        : d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-    items.push({ label, value: n, title: `${what} : ${n} partie${n > 1 ? 's' : ''}` });
+      ? d.toLocaleDateString(LOCALE, { month: 'short', year: '2-digit' })
+      : d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'numeric' });
+    const what = unit === 'month' ? d.toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' })
+      : unit === 'week' ? tx('semaine du {0}', d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' }))
+        : d.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
+    items.push({ label, value: n, title: tx('{0} : {1}', what, nb(n, 'partie')) });
   }
   return items;
 }
@@ -586,22 +586,22 @@ function pokerStats(list) {
   const sgn = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v));
   const eur = (c) => (c > 0 ? '+' : c < 0 ? '−' : '') + euros(Math.abs(c));
   const anyValue = rows.some((s) => s.withValue);
-  const s = section(`♣ Poker · ${games.length} partie${games.length > 1 ? 's' : ''}`);
+  const s = section(`♣ Poker · ${nb(games.length, 'partie')}`);
   s.append(statsTable({
     players: rows,
     rows: [
-      ['Bilan (jetons)', ...rows.map((x) => sgn(x.chips))],
-      ...(anyValue ? [['Bilan en €', ...rows.map((x) => (x.withValue ? eur(x.cents) : '—'))]] : []),
-      ['Parties', ...rows.map((x) => x.played)],
-      ['Gagnant de la soirée', ...rows.map((x) => x.wins)],
-      ['Bilan moyen', ...rows.map((x) => sgn(Math.round(x.chips / x.played)))],
-      ['Meilleure partie', ...rows.map((x) => sgn(x.best))],
-      ['Pire partie', ...rows.map((x) => sgn(x.worst))],
-      ['Recaves', ...rows.map((x) => x.rebuys)],
-      ['Plus gros pot gagné', ...rows.map((x) => (x.bestPot ? fmt(x.bestPot) : '—'))],
+      [tx('Bilan (jetons)'), ...rows.map((x) => sgn(x.chips))],
+      ...(anyValue ? [[tx('Bilan en €'), ...rows.map((x) => (x.withValue ? eur(x.cents) : '—'))]] : []),
+      [tx('Parties'), ...rows.map((x) => x.played)],
+      [tx('Gagnant de la soirée'), ...rows.map((x) => x.wins)],
+      [tx('Bilan moyen'), ...rows.map((x) => sgn(Math.round(x.chips / x.played)))],
+      [tx('Meilleure partie'), ...rows.map((x) => sgn(x.best))],
+      [tx('Pire partie'), ...rows.map((x) => sgn(x.worst))],
+      [tx('Recaves'), ...rows.map((x) => x.rebuys)],
+      [tx('Plus gros pot gagné'), ...rows.map((x) => (x.bestPot ? fmt(x.bestPot) : '—'))],
     ],
   }));
-  s.append(el('p', 'stats-note', 'Bilan = jetons en fin de partie − jetons achetés, additionné sur les parties de la période. Le bilan en € ne compte que les parties jouées avec une valeur de jeton. Plus gros pot gagné = jetons pris aux autres en une main. Recaves et plus gros pot : parties terminées sur ce téléphone.'));
+  s.append(el('p', 'stats-note', tx('Bilan = jetons en fin de partie − jetons achetés, additionné sur les parties de la période. Le bilan en € ne compte que les parties jouées avec une valeur de jeton. Plus gros pot gagné = jetons pris aux autres en une main. Recaves et plus gros pot : parties terminées sur ce téléphone.')));
   return s;
 }
 
@@ -619,23 +619,23 @@ function records(list) {
     return top && `${top.p.name} · ${fmtValue(top.value)}`;
   };
   const yams = best('yams', (g, p) => ({ value: p.score, cmp: p.score }), (v) => `${v} pts`);
-  if (yams) out.push(['⚅ Meilleure grille de yams', yams]);
+  if (yams) out.push([tx('⚅ Meilleure grille de yams'), yams]);
   const dix = best('dix-mille', (g, p) => ({ value: p.score, cmp: p.score }), (v) => `${fmt(v)} pts`);
-  if (dix) out.push(['⚄ Plus gros score au dix-mille', dix]);
+  if (dix) out.push([tx('⚄ Plus gros score au dix-mille'), dix]);
   const darts = best('flechettes', (g, p) => (g.winners.includes(p.id) && p.turns ? { value: p.turns, cmp: -p.turns } : null),
-    (v) => `${v} volée${v > 1 ? 's' : ''}`);
-  if (darts) out.push(['◎ Fléchettes : fin la plus rapide', darts]);
+    (v) => nb(v, 'volée'));
+  if (darts) out.push([tx('◎ Fléchettes : fin la plus rapide'), darts]);
   const scoppa = best('scoppa', (g, p) => {
     if (!g.winners.includes(p.id)) return null;
     const lose = Math.max(...g.players.filter((o) => !g.winners.includes(o.id)).map((o) => o.score), 0);
     return { value: p.score - lose, cmp: p.score - lose };
-  }, (v) => `+${v} d’écart`);
-  if (scoppa) out.push(['♠ Plus large victoire à la scoppa', scoppa]);
+  }, (v) => tx('+{0} d’écart', v));
+  if (scoppa) out.push([tx('♠ Plus large victoire à la scoppa'), scoppa]);
   const pokerWin = best('poker', (g, p) => (p.score > 0 ? { value: [p.score, g.chipValue], cmp: p.score } : null),
-    ([v, c]) => `+${fmt(v)} jetons${c ? ` (${euros(v * c)})` : ''}`);
-  if (pokerWin) out.push(['♣ Plus gros gain en une partie de poker', pokerWin]);
-  const pokerPot = best('poker', (g, p) => (p.bestPot ? { value: p.bestPot, cmp: p.bestPot } : null), (v) => `${fmt(v)} jetons`);
-  if (pokerPot) out.push(['♣ Plus gros pot gagné au poker', pokerPot]);
+    ([v, c]) => tx('+{0} jetons{1}', fmt(v), c ? ` (${euros(v * c)})` : ''));
+  if (pokerWin) out.push([tx('♣ Plus gros gain en une partie de poker'), pokerWin]);
+  const pokerPot = best('poker', (g, p) => (p.bestPot ? { value: p.bestPot, cmp: p.bestPot } : null), (v) => tx('{0} jetons', fmt(v)));
+  if (pokerPot) out.push([tx('♣ Plus gros pot gagné au poker'), pokerPot]);
   return out;
 }
 
@@ -671,7 +671,7 @@ function gameRow(g) {
   const head = el('div', 'past-game-body');
   head.append(el('div', 'past-game-title', `${info.name} · ${when(g.endedAt)}`));
   const winners = sides.filter((x) => x.won);
-  head.append(el('div', 'past-game-scores', `🏆 ${winners.map((x) => x.name).join(' et ')}${g.mode === 'winner' ? '' : ` · ${scoreText(g, winners[0]?.score ?? 0)}`}`));
+  head.append(el('div', 'past-game-scores', `🏆 ${winners.map((x) => x.name).join(tx(' et '))}${g.mode === 'winner' ? '' : ` · ${scoreText(g, winners[0]?.score ?? 0)}`}`));
   sum.append(icon, head, el('span', 'past-game-chevron', '›'));
   row.append(sum);
 
@@ -679,14 +679,14 @@ function gameRow(g) {
   // A game with a single winner (entered by hand) has no points to show.
   body.append(el('div', 'past-game-scores', sides.map((x) => `${x.won ? '🏆 ' : ''}${x.name}${g.mode === 'winner' ? '' : ` ${scoreText(g, x.score)}`}`).join(' · ')));
   const actions = el('div', 'btn-row');
-  const stats = el('button', 'wide-btn', '📊 Statistiques');
+  const stats = el('button', 'wide-btn', tx('📊 Statistiques'));
   stats.type = 'button';
   stats.addEventListener('click', () => openRecordStats(g));
-  const del = el('button', 'wide-btn danger', 'Retirer');
+  const del = el('button', 'wide-btn danger', tx('Retirer'));
   del.type = 'button';
-  del.setAttribute('aria-label', 'Retirer cette partie des statistiques');
+  del.setAttribute('aria-label', tx('Retirer cette partie des statistiques'));
   del.addEventListener('click', () => {
-    if (!confirm('Retirer cette partie des statistiques ?')) return;
+    if (!confirm(tx('Retirer cette partie des statistiques ?'))) return;
     unrecordGame(g.gameId);
     renderStats(document.querySelectorAll('#globalStats .past-game').length);
   });
@@ -716,55 +716,54 @@ function openRecordStats(g) {
     const before = i ? x.pts[i - 1] : start;
     return darts ? before - v : v - before;
   });
-  const unit = g.game === 'scoppa' ? 'manche' : g.game === 'poker' ? 'main' : darts ? 'volée' : 'tour';
+  const unit = g.game === 'scoppa' ? tx('manche') : g.game === 'poker' ? tx('main') : darts ? tx('volée') : tx('tour');
   const n = (x) => x.turns || (x.pts ? x.pts.length : 0);
   const avg = (x) => (deltas(x).length ? fmt(Math.round(deltas(x).reduce((t, d) => t + d, 0) / deltas(x).length)) : dash);
   const best = (x) => (deltas(x).length ? fmt(Math.max(...deltas(x))) : dash);
   const zeros = (x) => deltas(x).filter((d) => d === 0).length;
   const dry = (x) => (x.pts && x.pts.length ? longestZeroRun(deltas(x)) : x.dry ?? null);
-  const plural = (k, w) => `${k} ${w}${k > 1 ? 's' : ''}`;
 
-  const rows = [['Score', ...sides.map((x) => (g.mode === 'winner' ? (x.won ? '🏆' : '·') : fmt(x.score)))]];
+  const rows = [[tx('Score'), ...sides.map((x) => (g.mode === 'winner' ? (x.won ? '🏆' : '·') : fmt(x.score)))]];
   if (g.game === 'dix-mille') {
     rows.push(
-      ['Tours joués', ...sides.map((x) => n(x) || dash)],
-      ['Moyenne par tour', ...sides.map(avg)],
-      ['Meilleur tour', ...sides.map(best)],
-      ['Tours à 0', ...sides.map((x) => (x.pts && x.pts.length ? zeros(x) : dash))],
-      ['Plus longue série à 0', ...sides.map((x) => (dry(x) != null ? plural(dry(x), 'tour') : dash))],
+      [tx('Tours joués'), ...sides.map((x) => n(x) || dash)],
+      [tx('Moyenne par tour'), ...sides.map(avg)],
+      [tx('Meilleur tour'), ...sides.map(best)],
+      [tx('Tours à 0'), ...sides.map((x) => (x.pts && x.pts.length ? zeros(x) : dash))],
+      [tx('Plus longue série à 0'), ...sides.map((x) => (dry(x) != null ? nb(dry(x), 'tour') : dash))],
     );
   } else if (darts) {
     rows.push(
-      ['Volées', ...sides.map((x) => n(x) || dash)],
-      ['Moyenne par volée', ...sides.map(avg)],
-      ['Meilleure volée', ...sides.map(best)],
-      ['Volées sans points', ...sides.map((x) => (x.pts && x.pts.length ? zeros(x) : dash))],
+      [tx('Volées'), ...sides.map((x) => n(x) || dash)],
+      [tx('Moyenne par volée'), ...sides.map(avg)],
+      [tx('Meilleure volée'), ...sides.map(best)],
+      [tx('Volées sans points'), ...sides.map((x) => (x.pts && x.pts.length ? zeros(x) : dash))],
     );
   } else if (g.game === 'poker') {
-    rows[0] = ['Bilan (jetons)', ...sides.map((x) => (x.score > 0 ? '+' : x.score < 0 ? '−' : '') + fmt(Math.abs(x.score)))];
+    rows[0] = [tx('Bilan (jetons)'), ...sides.map((x) => (x.score > 0 ? '+' : x.score < 0 ? '−' : '') + fmt(Math.abs(x.score)))];
     rows.push(
-      ['Mains', ...sides.map((x) => n(x) || dash)],
-      ['Meilleure main', ...sides.map(best)],
-      ['Pire main', ...sides.map((x) => (deltas(x).length ? fmt(Math.min(...deltas(x))) : dash))],
+      [tx('Mains'), ...sides.map((x) => n(x) || dash)],
+      [tx('Meilleure main'), ...sides.map(best)],
+      [tx('Pire main'), ...sides.map((x) => (deltas(x).length ? fmt(Math.min(...deltas(x))) : dash))],
     );
   } else if (g.game === 'scoppa') {
     rows.push(
-      ['Manches', ...sides.map((x) => n(x) || dash)],
-      ['Meilleure manche', ...sides.map(best)],
+      [tx('Manches'), ...sides.map((x) => n(x) || dash)],
+      [tx('Meilleure manche'), ...sides.map(best)],
     );
   }
-  const tables = [{ title: 'Résumé', players: sides, rows }];
+  const tables = [{ title: tx('Résumé'), players: sides, rows }];
   if (g.game === 'yams' && sides.some((x) => x.cells)) {
     const box = (x, i) => (!x.cells || x.cells[i] == null ? dash : x.cells[i] === 0 ? '✗' : x.cells[i]);
     const upper = (x) => (x.cells ? x.cells.slice(0, 6).reduce((t, v) => t + (v || 0), 0) : null);
     tables.push({
-      title: 'Feuille',
+      title: tx('Feuille'),
       players: sides,
       rows: [
         ...YAMS_BOXES.slice(0, 6).map((label, i) => [label, ...sides.map((x) => box(x, i))]),
         ['Bonus (63)', ...sides.map((x) => (upper(x) == null ? dash : upper(x) >= 63 ? '+35' : '✗'))],
         ...YAMS_BOXES.slice(6).map((label, i) => [label, ...sides.map((x) => box(x, i + 6))]),
-        ['Total', ...sides.map((x) => fmt(x.score))],
+        [tx('Total'), ...sides.map((x) => fmt(x.score))],
       ],
     });
   }
@@ -774,7 +773,7 @@ function openRecordStats(g) {
   if (g.game === 'poker') {
     const balances = g.players.map((p) => ({ p: { id: p.id, ...who(p) }, v: p.score }));
     blocks.push({
-      title: 'Remboursements',
+      title: tx('Remboursements'),
       el: settlementView({
         balances, chipValue: g.chipValue || 0, paid: g.paid,
         onPaid: (paid) => {
@@ -782,23 +781,23 @@ function openRecordStats(g) {
           const rec = h.find((r) => r.gameId === g.gameId);
           if (rec) { rec.paid = paid; g.paid = paid; saveHistory(h); }
         },
-        title: `Poker du ${new Date(g.endedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`,
+        title: tx('Poker du {0}', new Date(g.endedAt).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })),
       }),
     });
   }
-  const winners = sides.filter((x) => x.won).map((x) => x.name).join(' et ');
-  const date = new Date(g.endedAt).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  const winners = sides.filter((x) => x.won).map((x) => x.name).join(tx(' et '));
+  const date = new Date(g.endedAt).toLocaleString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   openStats({
     title: info.name,
     headline: `🏆 ${winners} · ${date}`,
     series: withPts.length ? sides.map((x) => ({ name: x.name, color: x.color, points: [[0, start], ...(x.pts || []).map((v, i) => [i + 1, v])] })) : [],
-    chart: { target: darts ? undefined : g.target, xName: unit, xTitle: unit.charAt(0).toUpperCase() + unit.slice(1), ...(darts ? { yName: 'Score restant' } : g.game === 'poker' ? { yName: 'Bilan en jetons' } : {}) },
+    chart: { target: darts ? undefined : g.target, xName: unit, xTitle: unit.charAt(0).toUpperCase() + unit.slice(1), ...(darts ? { yName: tx('Score restant') } : g.game === 'poker' ? { yName: tx('Bilan en jetons') } : {}) },
     chartNote: g.game === 'autre'
-      ? 'Partie ajoutée à la main : pas de détail tour par tour.'
-      : 'Le détail tour par tour n’est pas disponible pour cette partie (terminée avant cette mise à jour, ou reçue d’un autre téléphone).',
+      ? tx('Partie ajoutée à la main : pas de détail tour par tour.')
+      : tx('Le détail tour par tour n’est pas disponible pour cette partie (terminée avant cette mise à jour, ou reçue d’un autre téléphone).'),
     tables,
     blocks,
-    closeLabel: 'Fermer',
+    closeLabel: tx('Fermer'),
   });
 }
 
@@ -828,9 +827,9 @@ function renderGroupTabs() {
   box.textContent = '';
   box.hidden = !groupsOn();
   if (box.hidden) return;
-  const row = chipRow([[null, 'Tous'], ...loadGroups().map((g) => [g.id, g.name]), ['new', '+ Groupe']], shownGroup, (key) => {
+  const row = chipRow([[null, tx('Tous')], ...loadGroups().map((g) => [g.id, g.name]), ['new', tx('+ Groupe')]], shownGroup, (key) => {
     if (key === 'new') {
-      const name = prompt('Nom du groupe (Famille, Amis…) :');
+      const name = prompt(tx('Nom du groupe (Famille, Amis…) :'));
       if (!name || !name.trim()) return;
       key = newGroup(name.trim().slice(0, 20)).id;
     }
@@ -852,7 +851,7 @@ function renderGroup(group) {
   name.maxLength = 20;
   name.enterKeyHint = 'done';
   name.autocomplete = 'off';
-  name.setAttribute('aria-label', 'Nom du groupe');
+  name.setAttribute('aria-label', tx('Nom du groupe'));
   name.addEventListener('input', () => {
     if (!name.value.trim()) return;
     updateGroup(group.id, (g) => { g.name = name.value.trim(); });
@@ -869,7 +868,7 @@ function renderGroup(group) {
     b.addEventListener('click', () => { toggleGroupMember(group.id, p.id); renderRoster(); });
     chips.append(b);
   }
-  box.append(name, el('p', 'stats-note', 'Touche les joueurs qui font partie du groupe. Un joueur peut être dans plusieurs groupes, ou dans aucun.'), chips);
+  box.append(name, el('p', 'stats-note', tx('Touche les joueurs qui font partie du groupe. Un joueur peut être dans plusieurs groupes, ou dans aucun.')), chips);
 }
 
 function renderRoster() {
@@ -890,16 +889,16 @@ function renderRoster() {
       renderRoster();
     },
     rerender: renderRoster,
-    removeText: (p) => `Supprimer ${p.name} de la liste des joueurs ? Ses parties restent dans l’historique.`,
+    removeText: (p) => tx('Supprimer {0} de la liste des joueurs ? Ses parties restent dans l’historique.', p.name),
     extra: (p) => {
       const box = el('div', 'roster-extra');
       const qr = el('button', 'mini-btn', 'QR');
       qr.type = 'button';
-      qr.setAttribute('aria-label', `QR code de ${p.name}`);
+      qr.setAttribute('aria-label', tx('QR code de {0}', p.name));
       qr.addEventListener('click', () => showQr([p]));
-      const guest = el('button', 'mini-btn' + (p.guest ? ' on' : ''), 'Invité');
+      const guest = el('button', 'mini-btn' + (p.guest ? ' on' : ''), tx('Invité'));
       guest.type = 'button';
-      guest.title = 'Un invité joue normalement mais ne compte pas dans les statistiques globales';
+      guest.title = tx('Un invité joue normalement mais ne compte pas dans les statistiques globales');
       guest.setAttribute('aria-pressed', !!p.guest);
       guest.addEventListener('click', () => {
         if (p.guest) delete p.guest; else p.guest = true;
@@ -924,7 +923,7 @@ function sheet(title) {
   const head = el('div', 'stats-head');
   const close = el('button', 'icon-btn', '✕');
   close.type = 'button';
-  close.setAttribute('aria-label', 'Fermer');
+  close.setAttribute('aria-label', tx('Fermer'));
   close.addEventListener('click', closeStats);
   head.append(el('h2', '', title), close);
   body.append(head);
@@ -937,7 +936,7 @@ function sheet(title) {
 // The players and all their finished games, as one QR code or a series of
 // QR codes shown in turn (the other phone collects them in any order).
 async function showQr(players, everything = false) {
-  const body = sheet(everything ? 'Synchronisation globale' : players.length === 1 ? players[0].name : 'Joueurs');
+  const body = sheet(everything ? tx('Synchronisation globale') : players.length === 1 ? players[0].name : tx('Joueurs'));
   const { bundle, games } = buildBundle(players.map((p) => p.id), everything);
   const frames = await bundleFrames(bundle);
   const svgs = frames.map((text) => {
@@ -953,7 +952,7 @@ async function showQr(players, everything = false) {
   let i = 0, paused = false;
   const show = () => {
     box.innerHTML = svgs[i];
-    info.textContent = frames.length > 1 ? `QR code ${i + 1} / ${frames.length}${paused ? ' · en pause (touche pour reprendre)' : ''}` : '';
+    info.textContent = frames.length > 1 ? `QR code ${i + 1} / ${frames.length}${paused ? tx(' · en pause (touche pour reprendre)') : ''}` : '';
   };
   show();
   if (frames.length > 1) {
@@ -964,16 +963,16 @@ async function showQr(players, everything = false) {
     box.addEventListener('click', () => { paused = !paused; show(); });
   }
   const who = players.map((p) => p.name).join(', ');
-  body.append(el('p', 'stats-note', `${who} · ${games} partie${games > 1 ? 's' : ''} terminée${games > 1 ? 's' : ''}. `
-    + 'Sur l’autre téléphone : ★ Joueurs & statistiques → « Scanner un QR code », puis vise l’écran'
-    + (frames.length > 1 ? ' jusqu’à ce que tous les QR codes soient lus (ils défilent tout seuls).' : '.')
-    + ' Les parties déjà présentes là-bas ne sont pas dupliquées.'));
+  body.append(el('p', 'stats-note', `${who} · ${nb(games, 'partie terminée')}. `
+    + tx('Sur l’autre téléphone : ★ Joueurs & statistiques → « Scanner un QR code », puis vise l’écran')
+    + (frames.length > 1 ? tx(' jusqu’à ce que tous les QR codes soient lus (ils défilent tout seuls).') : '.')
+    + tx(' Les parties déjà présentes là-bas ne sont pas dupliquées.')));
 }
 
 const scan = { stream: null, reader: null };
 
 async function openScanner() {
-  const body = sheet('Scanner un QR code');
+  const body = sheet(tx('Scanner un QR code'));
   body.classList.add('scan-sheet');
   const view = el('div', 'scan-view');
   const video = el('video');
@@ -981,7 +980,7 @@ async function openScanner() {
   video.muted = true;
   const mark = el('span', 'scan-mark');
   view.append(video, mark);
-  const status = el('p', 'stats-note', 'Vise le QR code affiché sur l’autre téléphone.');
+  const status = el('p', 'stats-note', tx('Vise le QR code affiché sur l’autre téléphone.'));
   body.append(view, status);
   // Closing the sheet (✕, outside tap, Échap) releases the camera.
   new MutationObserver((_, obs) => {
@@ -989,7 +988,7 @@ async function openScanner() {
   }).observe(document.body, { childList: true });
 
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    status.textContent = 'La caméra n’est pas disponible sur ce navigateur.';
+    status.textContent = tx('La caméra n’est pas disponible sur ce navigateur.');
     return;
   }
   let media;
@@ -999,7 +998,7 @@ async function openScanner() {
       video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
     });
   } catch (e) {
-    status.textContent = `Caméra refusée ou indisponible : ${e.message}`;
+    status.textContent = tx('Caméra refusée ou indisponible : {0}', e.message);
     return;
   }
   if (!document.body.contains(body)) { media.getTracks().forEach((t) => t.stop()); return; }
@@ -1017,7 +1016,7 @@ async function openScanner() {
         const before = collector.received();
         collector.add(frame);
         if (collector.received() !== before) sfx.key();
-        status.textContent = `QR codes lus : ${collector.received()} / ${collector.total()}`;
+        status.textContent = tx('QR codes lus : {0} / {1}', collector.received(), collector.total());
         if (collector.complete()) {
           stopScanner();
           let bundle;
@@ -1031,7 +1030,7 @@ async function openScanner() {
         // QR codes of the previous version: players only.
         const players = decodeProfiles(text);
         if (players && players.length) { stopScanner(); closeStats(); sfx.add(); openReceive({ players, shared: players.map((p) => p.id), games: [], groups: [] }); return; }
-        status.textContent = 'Ce QR code ne contient pas de joueurs.';
+        status.textContent = tx('Ce QR code ne contient pas de joueurs.');
       }
     } catch (e) { /* image illisible */ }
     await new Promise((r) => setTimeout(r, scan.reader.delay()));
@@ -1047,11 +1046,11 @@ function stopScanner() {
 
 async function exportBackup() {
   const json = JSON.stringify(backupData(), null, 1);
-  const name = `feuilles-de-score-${new Date().toISOString().slice(0, 10)}.json`;
+  const name = tx('feuilles-de-score-{0}.json', new Date().toISOString().slice(0, 10));
   const file = new File([json], name, { type: 'application/json' });
   // Phones: the share sheet saves the file (Fichiers, Drive, e-mail…).
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'Sauvegarde des scores' }); return; } catch (e) {
+    try { await navigator.share({ files: [file], title: tx('Sauvegarde des scores') }); return; } catch (e) {
       if (e.name === 'AbortError') return;
     }
   }
@@ -1070,8 +1069,8 @@ function importBackup(file) {
   reader.onload = () => {
     let backup = null;
     try { backup = JSON.parse(reader.result); } catch (e) { /* not JSON */ }
-    if (!backup || backup.app !== BACKUP_APP) { toast('Ce fichier n’est pas une sauvegarde des scores', 3000); return; }
-    const date = backup.exportedAt ? new Date(backup.exportedAt).toLocaleString('fr-FR') : 'date inconnue';
+    if (!backup || backup.app !== BACKUP_APP) { toast(tx('Ce fichier n’est pas une sauvegarde des scores'), 3000); return; }
+    const date = backup.exportedAt ? new Date(backup.exportedAt).toLocaleString(LOCALE) : tx('date inconnue');
     openBackupChoice(backup, date);
   };
   reader.readAsText(file);
@@ -1080,7 +1079,7 @@ function importBackup(file) {
 $('#newPlayerBtn').addEventListener('click', () => {
   if (shownGroup) {
     // Straight into the group shown.
-    const name = prompt('Nom du nouveau joueur :');
+    const name = prompt(tx('Nom du nouveau joueur :'));
     if (!name || !name.trim()) return;
     toggleGroupMember(shownGroup, newRosterPlayer(name.trim().slice(0, 20)).id);
     renderRoster();
@@ -1099,14 +1098,14 @@ $('#newGuestBtn').addEventListener('click', () => {
 $('#mergeBtn').addEventListener('click', openMerge);
 $('#delGroupBtn').addEventListener('click', () => {
   const g = loadGroups().find((x) => x.id === shownGroup);
-  if (!confirm(`Supprimer le groupe ${g.name} ? Ses joueurs et leurs parties restent.`)) return;
+  if (!confirm(tx('Supprimer le groupe {0} ? Ses joueurs et leurs parties restent.', g.name))) return;
   removeGroup(g.id);
   shownGroup = null;
   renderRoster();
 });
 $('#scanBtn').addEventListener('click', openScanner);
 $('#qrAllBtn').addEventListener('click', () => {
-  if (!roster.length && !loadHistory().length) { toast('Rien à synchroniser pour l’instant'); return; }
+  if (!roster.length && !loadHistory().length) { toast(tx('Rien à synchroniser pour l’instant')); return; }
   showQr(roster, true);
 });
 $('#exportBtn').addEventListener('click', exportBackup);
