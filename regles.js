@@ -82,6 +82,24 @@ const RULES = {
     title: 'Règles de la scoppa',
     sections: [
       {
+        title: 'Début de partie',
+        table: [
+          ['Joueurs', 'Équipes', 'Cartes', 'Donnes'],
+          ['2', 'chacun pour soi', '3', '6'],
+          ['3', 'chacun pour soi', '3', '4'],
+          ['4', '2 équipes de 2', '3', '3'],
+          ['6', '2 équipes de 3', '3', '2'],
+        ],
+        lines: [
+          'Avec 40 cartes : 3 à chacun, puis 4 cartes visibles sur la table.',
+          'Quand les mains sont vides, on redonne 3 cartes à chacun, sans en remettre sur la table.',
+          'S’il y a 3 ou 4 rois sur la table au départ, on redistribue tout.',
+          'En équipes, les partenaires ne sont pas côte à côte.',
+          'À 2, l’adversaire du donneur commence. À plus de 2, c’est le joueur à droite du donneur, et on tourne vers la droite.',
+          'Variante à 4, le scopone : 9 cartes à chacun et 4 sur la table, en une seule donne.',
+        ],
+      },
+      {
         title: 'Points d’une manche',
         table: [
           ['Point', 'Pour qui', 'Vaut'],
